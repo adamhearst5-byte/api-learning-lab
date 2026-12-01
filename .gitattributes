@@ -1,0 +1,14 @@
+# Store and check out text files with LF line endings on every platform.
+#
+# Why this matters on Windows: Git for Windows can convert LF to CRLF on
+# checkout. A shell script or Nginx configuration with CRLF endings is then
+# copied into a Linux container, where the extra carriage return breaks it
+# with confusing errors such as "bad interpreter" or "unexpected end of file".
+* text=auto eol=lf
+
+# Files that must never be treated as text.
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.woff2 binary

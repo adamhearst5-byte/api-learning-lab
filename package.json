@@ -1,0 +1,24 @@
+{
+  "name": "api-learning-lab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A fictional Study Support Portal for learning API integration. Education only.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "node --import tsx --test \"packages/*/test/*.test.ts\"",
+    "check": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.3",
+    "tsx": "4.23.12",
+    "typescript": "6.0.3"
+  }
+}
