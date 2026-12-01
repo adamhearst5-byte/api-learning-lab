@@ -1,0 +1,33 @@
+{
+  // Shared compiler settings for every package.
+  //
+  // Two settings here do real teaching work:
+  //
+  // "lib": ["ES2022"] and "types": []
+  //   The shared packages must run unchanged in Node.js (the full local lab)
+  //   and in a browser service worker (the GitHub Pages demo). With no DOM
+  //   library and no Node.js types loaded, code that reaches for `process`,
+  //   `window`, `fetch`, `console` or `setTimeout` does not compile. Anything
+  //   environment-specific has to be passed in as a dependency instead.
+  //
+  // "noEmit": true
+  //   TypeScript only checks types here. Running and bundling is done by
+  //   other tools, so there is no build output to keep in step.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "types": [],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  }
+}

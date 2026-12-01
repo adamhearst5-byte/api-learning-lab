@@ -1,0 +1,9 @@
+{
+  // Tests run in Node.js, so they are allowed Node.js types.
+  // The source files are included again so tests are checked against them.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["packages/*/src/**/*.ts", "packages/*/test/**/*.ts"]
+}
