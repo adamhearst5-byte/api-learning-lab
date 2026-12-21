@@ -1,6 +1,6 @@
 # Ask the lab tutor
 
-[Download the browser ZIP](https://github.com/adamhearst5-byte/api-learning-lab/raw/refs/heads/feature/lab-assistant/docs/API-Lab-Browser.zip) · [Source for your IDE](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/feature/lab-assistant.zip)
+[Download the browser ZIP](https://github.com/adamhearst5-byte/api-learning-lab/raw/refs/heads/main/docs/API-Lab-Browser.zip) · [Source for your IDE](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/main.zip)
 
 Open **Ask tutor** in the lower right of a lesson or the portal. On small screens or in a dialog, look for the speech bubbles. For a specific call, select **View trace → a stage → Explain stage**. Choose **Explain this stage** in chat. Press Escape once to return to the trace. Expand a source under a reply to inspect its definition or code. Shift+Enter adds a line. Enter sends. The bin clears the thread.
 
@@ -16,31 +16,37 @@ Try asking these questions.
 
 | Mode | What happens |
 |---|---|
-| Browser ZIP | Open index.html and ask a question. Search runs in this tab. The answers are lab notes and excerpts. No key, account or external request is required. |
-| Private hosted edition | After a one-time setup, use a browser alone. The site requires a separate password. Enable **Ask Claude** to use your Anthropic account for replies. |
+| [Public Pages site](https://adamhearst5-byte.github.io/api-learning-lab/) or browser ZIP | Open the site or index.html and ask a question. Search runs in this tab. The answers are lab notes and excerpts. No key, account or external request is required. |
+| Private hosted edition | After a one-time setup, use a browser alone. Cloudflare Access must verify the single owner email configured on the Worker. Enable **Ask Claude** to use your Anthropic account for replies. |
 | Node edition | On an approved development computer, run the lab with a key in the server environment. Enable **Ask Claude** in the same panel. |
 
 **Keep your Anthropic key private.** Never paste it into a question, the browser login prompt, a GitHub file, an issue or a build setting. Use only fictional data. Follow your organisation’s rules on third-party AI services, hosting and external requests. Claude API use is billed to the account behind the key. Consider setting a low usage limit before enabling it.
 
+## Using Claude from your own computer
+
+Start your existing local lab. On the public site choose **Ask tutor → Local lab notes · How to enable Claude → Open in my local lab**. The link opens the matching screen at `127.0.0.1:5173` on the visitor’s own machine. It never points at another person’s PC. In the new tab choose **Ask tutor → Ask Claude**. The tabs have separate progress and chats. A refused connection usually means the local lab is stopped. Do not share your local session or forward its ports. Anyone able to use your running local server could use the key.
+
 ## Private host · setup through the browser
 
-This is an optional Cloudflare Worker configuration. Choose it only if you are authorised to run the course through that provider. There is no Docker or Node installation on the learning computer. The repository includes the host configuration. No deployment or paid account is created by the build.
+This optional deployment gives the owner a separate HTTPS address for using Claude without running Node on the learning computer. The public Pages site stays independent. Only use a personal account and approved services. If you only need Claude locally, skip this setup.
 
-1. In [Workers & Pages](https://dash.cloudflare.com/), create an application from GitHub. Select `adamhearst5-byte/api-learning-lab`. Allow access only to this repository. Use a personal account with permission to connect it.
-2. Set the production branch to `feature/lab-assistant`. Keep the repository root as the build directory. Set the Worker name to `api-learning-lab-tutor`, build command to `npm run build:tutor` and deploy command to `npx wrangler deploy`. Use the Node version in `.nvmrc` for the build. If necessary, specify it as `NODE_VERSION` in the build settings. Restrict deployments to the reviewed branch.
-3. Deploy. The new address should say **Private tutor is not configured** until the runtime secrets are present. A 503 at this stage is intentional.
-4. Open the deployed Worker’s **Settings → Variables and Secrets**. Add both entries below as type **Secret**. Save and deploy the settings. These are runtime secrets. Keep them out of the build environment and source files.
-5. Open the Worker’s HTTPS address. Enter username `student` and your **LAB_PASSWORD**. Open **Ask tutor**, turn on **Ask Claude** and ask “What is PKCE?” A reply labelled **Claude** has passed the source checks. A **Lab notes** reply came from local search.
-6. Keep the address and password private. Use your own browser profile. The browser may remember HTTP login credentials. Clearing the tutor chat does not sign you out of the host. To disable the live service, remove the Anthropic secret and redeploy the settings.
+1. In [Workers & Pages](https://dash.cloudflare.com/), connect GitHub and grant access only to `adamhearst5-byte/api-learning-lab`. Use the reviewed `main` branch, repository root, Worker name `api-learning-lab-tutor`, build command `npm run build:tutor` and deployment command `npx wrangler deploy`. Use the Node version in `.nvmrc`. Disable non-production branch deployments. Keep secrets out of the build. The unconfigured Worker returns 503.
+2. [Enable Cloudflare Access for the production workers.dev address](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/#manage-access-to-workersdev). Cover the entire hostname, including `/api/tutor`. In Zero Trust, find this Access application. Use one Allow policy for **Emails** with only your individual verified email. Remove any broader rules, bypasses or service access for this application. Use a short session and protect your sign-in account with MFA.
+3. In the Worker’s **Settings → Variables and Secrets**, add these runtime values as **Secret**. The first three identify you and the Access application. Do not use a shared mailbox or a whole domain.
 
-| Runtime secret | Value |
+| Runtime setting | Value |
 |---|---|
-| `ANTHROPIC_API_KEY` | Your Anthropic Developer API key |
-| `LAB_PASSWORD` | A different, randomly generated password of 24–128 printable ASCII characters without spaces. Anyone with this password can spend your API credit. |
+| `ACCESS_TEAM` | Team name only. For `training.cloudflareaccess.com` enter `training`. |
+| `ACCESS_AUD` | The 64-character application audience tag from this Access application. |
+| `OWNER_EMAIL` | The single verified email used in the Allow policy. |
+| `ANTHROPIC_API_KEY` | Add your key last, after confirming that a signed-out visitor encounters Access. |
 
-The optional runtime variable `ANTHROPIC_MODEL` overrides the default `claude-haiku-5-5`. Use a model available to your account that supports structured JSON output. The Worker is for personal use. Its in-memory limit of ten requests per minute and two simultaneous requests applies per running instance. It is not a billing cap. Do not open the service to the public or share the login.
+4. Save and deploy the settings. Sign in on the private address. Turn on **Ask Claude** in the tutor when you want a paid reply. A **Lab notes** label indicates local search. Check in a separate private window that a signed-out visitor cannot reach the course. Never share a signed-in browser profile. Sign out at `/cdn-cgi/access/logout` on your private hostname when finished. Clearing chat does not sign you out.
+5. To stop billing through the Worker, remove the Anthropic secret and redeploy. If you used the old shared password, remove `LAB_PASSWORD` and retire any older deployments that still accept it. A password alone cannot unlock this version.
 
-[Cloudflare Git integration](https://developers.cloudflare.com/workers/ci-cd/builds/) · [Build configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) · [Runtime secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
+The Worker verifies Cloudflare’s token signature, issuer, audience, expiry, application token type and exact owner email for every page and tutor request. A missing setting, invalid token, wrong account or failed key lookup stops the request before Claude. The simulated sandbox roles have no bearing on this check. The optional `ANTHROPIC_MODEL` overrides the default model. The ten requests per minute and two simultaneous requests limit applies per running instance. Set a separate provider spending limit where available.
+
+[Access token validation](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/) · [Worker builds](https://developers.cloudflare.com/workers/ci-cd/builds/) · [Runtime secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
 
 ## Optional Node setup
 

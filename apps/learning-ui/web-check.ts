@@ -195,6 +195,14 @@ try {
   await page.reload();
   await click('Run request');
   await page.locator('.ex-result').waitFor();
+  await click('Ask the lab tutor');
+  await text('Local lab notes · How to enable Claude');
+  await page.getByText('Local lab notes · How to enable Claude').click();
+  assert.equal(await page.getByLabel('Ask Claude').count(), 0);
+  assert.equal(
+    await page.getByRole('link', { name: /Open in my local lab/ }).getAttribute('href'),
+    'http://127.0.0.1:5173/learn/lesson/http',
+  );
   assert.deepEqual(issues, []);
   console.log('Sandbox, nested hosting and no external requests passed');
 } catch (e) {

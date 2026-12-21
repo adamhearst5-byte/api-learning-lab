@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Send, Trash2, X, ChevronRight, BookOpen, GraduationCap, Square } from 'lucide-react';
-import { currentPath } from '../links';
+import { currentPath, inBrowser } from '../links';
 import { Ask, askEvent } from './Ask';
 import {
   byId,
@@ -42,10 +42,7 @@ function Evidence({ source: s, duplicate }: { source: Source; duplicate: boolean
       <a
         target="_blank"
         rel="noreferrer"
-        href={
-          'https://github.com/adamhearst5-byte/api-learning-lab/blob/feature/lab-assistant/' +
-          s.file
-        }
+        href={'https://github.com/adamhearst5-byte/api-learning-lab/blob/main/' + s.file}
       >
         {s.file} ↗
       </a>
@@ -224,11 +221,24 @@ export function Tutor({ send }: { send: typeof fetch }) {
               <details>
                 <summary>Local lab notes · How to enable Claude</summary>
                 <p>
-                  This copy uses offline source search. Claude needs the private server edition with
-                  a server-side key. Never enter your key in this chat.
+                  This copy searches lab notes for free. Claude needs a private server. Never enter
+                  an API key in chat.
                 </p>
+                {inBrowser && (
+                  <p>
+                    Running the lab on this computer?{' '}
+                    <a
+                      href={'http://127.0.0.1:5173' + session.page}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open in my local lab ↗
+                    </a>{' '}
+                    Then choose Ask tutor → Ask Claude. Chat and progress stay separate.
+                  </p>
+                )}
                 <a
-                  href="https://github.com/adamhearst5-byte/api-learning-lab/blob/feature/lab-assistant/docs/lab-tutor.md"
+                  href="https://github.com/adamhearst5-byte/api-learning-lab/blob/main/docs/lab-tutor.md"
                   target="_blank"
                   rel="noreferrer"
                 >
