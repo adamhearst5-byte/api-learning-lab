@@ -19,7 +19,7 @@
     "format": "prettier --write \"**/*.{ts,tsx,js,css,html}\" \"**/package.json\" \".github/workflows/*.yml\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,css,html}\" \"**/package.json\" \".github/workflows/*.yml\"",
     "dev:apis": "node --import tsx apps/local-apis/src/start.ts",
-    "dev": "node --import tsx apps/learning-ui/server.ts",
+    "dev": "node --use-system-ca --env-file=.env --import tsx apps/learning-ui/server.ts",
     "codegen": "node --import tsx apps/learning-ui/generate.ts",
     "predev": "npm run codegen",
     "precheck": "npm run codegen",
@@ -29,7 +29,7 @@
     "build:web": "npm run codegen && node --import tsx apps/learning-ui/build-web.ts",
     "test:web": "node --import tsx apps/learning-ui/web-check.ts",
     "build:tutor": "npm run build:web && node --import tsx apps/learning-ui/build-tutor.ts",
-    "dev:tutor": "npm run codegen && node --env-file=.env --import tsx apps/learning-ui/server.ts"
+    "dev:tutor": "npm run codegen && node --use-system-ca --env-file=.env --import tsx apps/learning-ui/server.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
