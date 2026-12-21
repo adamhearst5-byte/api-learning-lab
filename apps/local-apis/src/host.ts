@@ -12,6 +12,10 @@ export function createHttpHost(api: FictionalApi) {
   app.disable('x-powered-by');
   app.disable('etag');
   app.use((req, res, next) => {
+    const correlation = req.get('x-correlation-id');
+    res.locals.correlationId =
+      correlation && /^[a-zA-Z0-9_-]{1,80}$/.test(correlation) ? correlation : randomUUID();
+    res.set('x-correlation-id', res.locals.correlationId);
     const id = req.get('x-request-id');
     res.locals.requestId = id && /^[a-zA-Z0-9_-]{1,80}$/.test(id) ? id : randomUUID();
     res.set('x-request-id', res.locals.requestId);
@@ -24,6 +28,7 @@ export function createHttpHost(api: FictionalApi) {
       method: req.method,
       path: req.path,
       headers: {
+        'x-correlation-id': res.locals.correlationId,
         authorization: req.get('authorization'),
         'x-channel': req.get('x-channel'),
         'x-request-id': res.locals.requestId,

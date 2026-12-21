@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import express, { type ErrorRequestHandler } from 'express';
 import { ApolloServer } from '@apollo/server';
@@ -19,6 +20,8 @@ const advisers = new Map([
 ]);
 
 export async function createLocalBff(deps: Dependencies) {
+  // Apollo's formatError runs for validation errors as well as resolver errors.
+  const metadata = new AsyncLocalStorage<{ requestId: string; correlationId: string }>();
   const server = new ApolloServer<Context>({
     typeDefs,
     resolvers,
@@ -27,7 +30,15 @@ export async function createLocalBff(deps: Dependencies) {
     formatError(formatted, error) {
       const cause = unwrapResolverError(error);
       if (cause instanceof LabError)
-        return { message: cause.message, path: formatted.path, extensions: { code: cause.code } };
+        return {
+          message: cause.message,
+          path: formatted.path,
+          extensions: {
+            ...metadata.getStore(),
+            code: cause.code,
+            retryAfterSeconds: cause.retryAfterSeconds,
+          },
+        };
       const code = formatted.extensions?.code;
       if (
         code === 'GRAPHQL_PARSE_FAILED' ||
@@ -35,11 +46,14 @@ export async function createLocalBff(deps: Dependencies) {
         code === 'BAD_USER_INPUT' ||
         code === 'BAD_REQUEST'
       ) {
-        return { message: 'Check the operation and variables.', extensions: { code } };
+        return {
+          message: 'Check the operation and variables.',
+          extensions: { ...metadata.getStore(), code },
+        };
       }
       return {
         message: 'An unexpected error occurred.',
-        extensions: { code: 'INTERNAL_SERVER_ERROR' },
+        extensions: { ...metadata.getStore(), code: 'INTERNAL_SERVER_ERROR' },
       };
     },
   });
@@ -49,27 +63,35 @@ export async function createLocalBff(deps: Dependencies) {
   app.post(
     '/graphql',
     (req, res, next) => {
+      const id = req.get('x-correlation-id');
+      const correlationId = id && /^[A-Za-z0-9_-]{1,80}$/.test(id) ? id : randomUUID();
+      const requestId = randomUUID();
+      res.set('x-request-id', requestId);
+      res.set('x-correlation-id', correlationId);
+      metadata.run({ correlationId, requestId }, next);
+    },
+    (req, res, next) => {
       const scopes = advisers.get(req.get('authorization') ?? '');
       res.set('cache-control', 'no-store');
-      res.set('x-request-id', randomUUID());
+
       if (!scopes) {
         res
           .set('www-authenticate', 'Bearer')
           .status(401)
           .json({
             errors: [
-              { message: 'Choose a local adviser.', extensions: { code: 'UNAUTHENTICATED' } },
+              {
+                message: 'Choose a local adviser.',
+                extensions: { ...metadata.getStore(), code: 'UNAUTHENTICATED' },
+              },
             ],
           });
         return;
       }
-      const id = req.get('x-correlation-id');
-      const correlationId = id && /^[A-Za-z0-9_-]{1,80}$/.test(id) ? id : randomUUID();
-      res.set('x-correlation-id', correlationId);
       res.locals.caller = {
-        adviserId: 'adviser-example',
+        adviserId: scopes.includes('portal.write') ? 'adviser-example' : 'adviser-second',
         scopes,
-        correlationId,
+        correlationId: metadata.getStore()?.correlationId,
         channel: req.get('x-channel'),
       };
       next();
@@ -82,7 +104,12 @@ export async function createLocalBff(deps: Dependencies) {
   const fail: ErrorRequestHandler = (error, _req, res, next) => {
     if (res.headersSent) return next(error);
     res.status(error.type === 'entity.too.large' ? 413 : 400).json({
-      errors: [{ message: 'Check the JSON request.', extensions: { code: 'BAD_REQUEST' } }],
+      errors: [
+        {
+          message: 'Check the JSON request.',
+          extensions: { ...metadata.getStore(), code: 'BAD_REQUEST' },
+        },
+      ],
     });
   };
   app.use(fail);

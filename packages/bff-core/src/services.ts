@@ -1,5 +1,6 @@
 import type {
   LearnerProfileTransport,
+  SessionContextTransport,
   StudyModuleTransport,
   SupportRequestTransport,
   CreateSupportRequestBody,
@@ -37,6 +38,9 @@ function mapSupport(row: SupportRequestTransport) {
     status: row.status,
     priority: row.priority,
     createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    closedAt: row.closed_at,
+    resolution: row.resolution,
   };
 }
 
@@ -48,7 +52,62 @@ function forLearner<T extends { learner_id: string }>(id: string, row: T): T {
 
 export function createServices(deps: Dependencies, caller: Caller) {
   const client = createClient(deps, caller);
+  function mapSession(row: SessionContextTransport, id?: string) {
+    if (id && row.session_id !== id) throw new LabError('INVALID_RESPONSE');
+    if (row.adviser_id !== caller.adviserId) throw new LabError('FORBIDDEN');
+    return {
+      sessionId: row.session_id,
+      learnerId: row.learner_id,
+      adviserId: row.adviser_id,
+      status: row.status,
+      openedAt: row.opened_at,
+      closedAt: row.closed_at,
+    };
+  }
+  async function ticket(learner: string, id: string) {
+    const row = await client.ticket(id);
+    if (row.request_id !== id) throw new LabError('INVALID_RESPONSE');
+    if (row.learner_id !== learner) throw new LabError('NOT_FOUND');
+    return row;
+  }
   return {
+    async openSession(learner: string) {
+      const row = await client.openSession({ learner_id: learner, adviser_id: caller.adviserId });
+      return mapSession(forLearner(learner, row));
+    },
+    async session(id: string) {
+      return mapSession(await client.session(id), id);
+    },
+    async closeSession(id: string) {
+      const current = mapSession(await client.session(id), id);
+      if (current.status === 'closed') throw new LabError('CONFLICT');
+      return mapSession(forLearner(current.learnerId, await client.closeSession(id)), id);
+    },
+    async notifications(learner: string, id: string) {
+      await ticket(learner, id);
+      const result = await client.notifications(id);
+      if (result.request_id !== id || result.items.some((item) => item.request_id !== id))
+        throw new LabError('INVALID_RESPONSE');
+      return result.items.map((item) => ({
+        notificationId: item.notification_id,
+        requestId: id,
+        kind: item.kind,
+        createdAt: item.created_at,
+      }));
+    },
+    async change(
+      learner: string,
+      id: string,
+      action: 'update' | 'escalate' | 'close',
+      body: unknown,
+    ) {
+      const row = await ticket(learner, id);
+      if (row.status === 'closed' || (action === 'escalate' && row.status === 'escalated'))
+        throw new LabError('CONFLICT');
+      const result = await client.change(id, action, body);
+      if (result.request_id !== id) throw new LabError('INVALID_RESPONSE');
+      return mapSupport(forLearner(learner, result));
+    },
     async profile(id: string) {
       return mapProfile(forLearner(id, await client.profile(id)));
     },

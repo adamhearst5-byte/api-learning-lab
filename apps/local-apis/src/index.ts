@@ -33,6 +33,7 @@ const labels = new Map<string, VerifiedToken>();
 function register(label: string, audience: Service, scopes: string[]) {
   labels.set(label, { subject: 'learning-bff', audience, scopes });
 }
+register('demo-context-write', LEARNER_CONTEXT_AUDIENCE, [LEARNER_CONTEXT_SCOPES.write]);
 register('demo-context-read', LEARNER_CONTEXT_AUDIENCE, [LEARNER_CONTEXT_SCOPES.read]);
 register('demo-context', LEARNER_CONTEXT_AUDIENCE, Object.values(LEARNER_CONTEXT_SCOPES));
 register('demo-modules', MODULE_CATALOGUE_AUDIENCE, [MODULE_CATALOGUE_SCOPES.read]);

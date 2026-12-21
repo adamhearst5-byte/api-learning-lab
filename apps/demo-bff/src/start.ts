@@ -1,8 +1,17 @@
 import { startLocalApis } from '@lab/local-apis';
-import { localDependencies } from './local';
+import { createGateway } from './gateway';
+import { httpTransport, localDependencies } from './local';
 import { createLocalBff } from './server';
 
-const { app } = await createLocalBff(localDependencies());
+const gateway = process.argv.includes('--gateway');
+if (gateway) {
+  createGateway(localDependencies().send).listen(4105, '127.0.0.1', (error) => {
+    if (error) throw error;
+    console.log('Local downstream gateway on port 4105');
+  });
+}
+const transport = gateway ? httpTransport((name) => 'http://127.0.0.1:4105/' + name) : undefined;
+const { app } = await createLocalBff(localDependencies(transport));
 startLocalApis();
 app.listen(4100, '127.0.0.1', (error) => {
   if (error) {

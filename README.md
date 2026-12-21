@@ -24,7 +24,7 @@ The project is built in phases. Progress is tracked in [docs/implementation-chec
 | Design (Phase 1) | React portal and learning screens |
 | Workspace, tooling and CI (Phase 2) | Docker Compose and the one-command start |
 | Four local Express APIs and a Bruno collection (Phase 3) | The GitHub Pages demo |
-| Local GraphQL BFF with three reads and one write (Phase 4 in progress) | MSAL sign-in, identity provider and both gateways |
+| Local GraphQL BFF and optional downstream gateway (Phase 4) | MSAL sign-in, identity provider and inbound gateway |
 
 You can run the APIs now. The portal UI comes later.
 
@@ -37,11 +37,17 @@ npm ci
 npm run check
 ```
 
-`npm run check` runs ESLint, Prettier, strict type-checks and the tests. Expect 80 passing tests.
+`npm run check` runs ESLint, Prettier, strict type-checks and the tests. Expect 89 passing tests.
 
 ## Start the lab
 
 Run `npm run dev` after installation. This starts the GraphQL BFF on `http://127.0.0.1:4100/graphql` and all four REST APIs. Open [Follow a module request through the BFF](docs/first-graphql-request.md) for a first exercise in Bruno or PowerShell. The endpoint accepts JSON POST requests. There is no web UI yet.
+
+## Compare the two request paths
+
+Use `npm run dev -- --gateway` to insert the local downstream proxy on port 4105. Restart without the flag for direct BFF calls. In either mode the REST listeners remain reachable on loopback for Bruno. The proxy checks the simulated application audience and allows 240 requests per service per minute. An HTTP 429 becomes `RATE_LIMITED` with retry advice in seconds.
+
+The BFF can open, read and close sessions, edit, escalate and close support requests, and retrieve their notifications. It verifies the learner before changing a request. A single REST read has three seconds including one possible application-grant refresh on HTTP 401. Writes never retry automatically. Compare the correlation ID across hops with the different request IDs in [the integration tests](apps/demo-bff/test/graphql.test.ts).
 
 ## Try the REST APIs
 

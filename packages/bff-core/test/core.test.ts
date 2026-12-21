@@ -150,3 +150,54 @@ it('reports a failed write without automatically repeating it', async () => {
   );
   assert.equal(calls, 1);
 });
+
+it('refreshes a rejected read grant once within the same deadline and changes hop IDs', async () => {
+  let grants = 0,
+    now = 0,
+    ids = 0;
+  const getToken = createTokenService(
+    async () => ({ accessToken: 'grant-' + ++grants, expiresAtMs: 99999 }),
+    () => now,
+  );
+  const attempts: unknown[] = [];
+  const ctx = createContext(
+    {
+      nowMs: () => now,
+      newId: () => String(++ids),
+      getToken,
+      send: async (_name, req, remaining) => {
+        attempts.push([
+          remaining,
+          req.headers.authorization,
+          req.headers['x-request-id'],
+          req.headers['x-correlation-id'],
+        ]);
+        now += 1200;
+        return { status: 401, body: null };
+      },
+    },
+    { adviserId: 'adviser-example', scopes: ['portal.read'], correlationId: 'action' },
+  );
+  await assert.rejects(
+    resolvers.Query.studyModules(null, args, ctx),
+    errorCode('APPLICATION_AUTH_FAILED'),
+  );
+  assert.deepEqual(attempts, [
+    [3000, 'Bearer grant-1', '1', 'action'],
+    [1800, 'Bearer grant-2', '2', 'action'],
+  ]);
+  assert.equal(grants, 2);
+});
+it('does not replay a write after 401 or a read after 403', async () => {
+  const methods: string[] = [];
+  const ctx = context(async (_, req) => {
+    methods.push(req.method);
+    return { status: req.method === 'GET' ? 403 : 401, body: null };
+  });
+  await assert.rejects(
+    resolvers.Mutation.openSession(null, args, ctx),
+    errorCode('APPLICATION_AUTH_FAILED'),
+  );
+  await assert.rejects(resolvers.Query.studyModules(null, args, ctx), errorCode('FORBIDDEN'));
+  assert.deepEqual(methods, ['POST', 'GET']);
+});

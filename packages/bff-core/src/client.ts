@@ -9,6 +9,9 @@ import {
 } from '@lab/fictional-api-core';
 import {
   learnerProfileSchema,
+  sessionContextSchema,
+  notificationListSchema,
+  type OpenSessionBody,
   moduleListSchema,
   supportRequestListSchema,
   supportRequestSchema,
@@ -23,11 +26,13 @@ export type Audience =
 export type Transport = (
   audience: Audience,
   request: LabRequest,
-) => Promise<{ status: number; body: unknown }>;
+  remainingMs?: number,
+) => Promise<{ status: number; body: unknown; retryAfter?: string }>;
 
 export interface Dependencies {
   send: Transport;
-  getToken: (audience: Audience, scope: string) => Promise<string>;
+  getToken: (audience: Audience, scope: string, rejected?: string) => Promise<string>;
+  nowMs?: () => number;
   newId: () => string;
 }
 
@@ -41,6 +46,8 @@ export interface Caller {
 // These messages are constants. Never pass a downstream body or thrown message
 // to a learner. The GraphQL host also sanitises unexpected errors.
 const messages = {
+  RATE_LIMITED: 'Too many requests. Please wait before trying again.',
+  TIMEOUT: 'A service took too long to respond.',
   BAD_USER_INPUT: 'Check the supplied fields.',
   FORBIDDEN: 'This operation is not permitted.',
   NOT_FOUND: 'The requested resource was not found.',
@@ -51,7 +58,10 @@ const messages = {
 };
 
 export class LabError extends Error {
-  constructor(readonly code: keyof typeof messages) {
+  constructor(
+    readonly code: keyof typeof messages,
+    readonly retryAfterSeconds?: number,
+  ) {
     super(messages[code]);
   }
 }
@@ -62,28 +72,54 @@ export function createClient(deps: Dependencies, caller: Caller) {
     scope: string,
     path: string,
     schema: z.ZodType<T>,
-    write?: { body: CreateSupportRequestBody; key: string },
+    write?: { method?: 'PATCH' | 'POST'; body?: unknown; key?: string; created?: boolean },
   ): Promise<T> {
+    const end = (deps.nowMs?.() ?? 0) + 3000;
+    async function attempt(rejected?: string) {
+      const token = await deps.getToken(audience, scope, rejected);
+      const remaining = end - (deps.nowMs?.() ?? 0);
+      if (remaining <= 0) throw new LabError('TIMEOUT');
+      const response = await deps.send(
+        audience,
+        {
+          path,
+          method: write ? (write.method ?? 'POST') : 'GET',
+          headers: {
+            authorization: 'Bearer ' + token,
+            'x-correlation-id': caller.correlationId,
+            'x-request-id': deps.newId(),
+            'x-channel': caller.channel,
+            ...(write?.body !== undefined && { 'content-type': 'application/json' }),
+            ...(write?.key && { 'idempotency-key': write.key }),
+          },
+          body: write?.body,
+        },
+        remaining,
+      );
+      return { token, response };
+    }
     let response;
     try {
-      const token = await deps.getToken(audience, scope);
-      // No automatic retries. A timed-out POST may already have succeeded.
-      response = await deps.send(audience, {
-        path,
-        method: write ? 'POST' : 'GET',
-        headers: {
-          authorization: 'Bearer ' + token,
-          'x-correlation-id': caller.correlationId,
-          'x-request-id': deps.newId(),
-          'x-channel': caller.channel,
-          ...(write && { 'idempotency-key': write.key, 'content-type': 'application/json' }),
-        },
-        body: write?.body,
-      });
-    } catch {
+      const first = await attempt();
+      // A mutation may have succeeded before the reply was lost.
+      response =
+        first.response.status === 401 && !write
+          ? (await attempt(first.token)).response
+          : first.response;
+    } catch (error) {
+      if (error instanceof LabError) throw error;
       throw new LabError('SERVICE_UNAVAILABLE');
     }
     switch (response.status) {
+      case 504:
+        throw new LabError('TIMEOUT');
+      case 429: {
+        const value = response.retryAfter;
+        throw new LabError(
+          'RATE_LIMITED',
+          value && /^\d{1,6}$/.test(value) ? Number(value) : undefined,
+        );
+      }
       case 400:
         throw new LabError('BAD_USER_INPUT');
       case 401:
@@ -96,13 +132,58 @@ export function createClient(deps: Dependencies, caller: Caller) {
       case 422:
         throw new LabError('CONFLICT');
     }
-    if (response.status !== (write ? 201 : 200)) throw new LabError('SERVICE_UNAVAILABLE');
+    if (response.status !== (write?.created ? 201 : 200)) throw new LabError('SERVICE_UNAVAILABLE');
     const parsed = schema.safeParse(response.body);
     if (!parsed.success) throw new LabError('INVALID_RESPONSE');
     return parsed.data;
   }
 
   return {
+    session: (id: string) =>
+      request(
+        LEARNER_CONTEXT_AUDIENCE,
+        LEARNER_CONTEXT_SCOPES.read,
+        '/sessions/' + id,
+        sessionContextSchema,
+      ),
+    openSession: (body: OpenSessionBody) =>
+      request(
+        LEARNER_CONTEXT_AUDIENCE,
+        LEARNER_CONTEXT_SCOPES.write,
+        '/sessions',
+        sessionContextSchema,
+        { body, created: true },
+      ),
+    closeSession: (id: string) =>
+      request(
+        LEARNER_CONTEXT_AUDIENCE,
+        LEARNER_CONTEXT_SCOPES.write,
+        '/sessions/' + id + '/close',
+        sessionContextSchema,
+        {},
+      ),
+    ticket: (id: string) =>
+      request(
+        SUPPORT_REQUEST_AUDIENCE,
+        SUPPORT_REQUEST_SCOPES.read,
+        '/support-requests/' + id,
+        supportRequestSchema,
+      ),
+    notifications: (id: string) =>
+      request(
+        SUPPORT_REQUEST_AUDIENCE,
+        SUPPORT_REQUEST_SCOPES.read,
+        '/support-requests/' + id + '/notifications',
+        notificationListSchema,
+      ),
+    change: (id: string, action: 'update' | 'close' | 'escalate', body: unknown) =>
+      request(
+        SUPPORT_REQUEST_AUDIENCE,
+        SUPPORT_REQUEST_SCOPES.write,
+        '/support-requests/' + id + (action === 'update' ? '' : '/' + action),
+        supportRequestSchema,
+        { method: action === 'update' ? 'PATCH' : 'POST', body },
+      ),
     profile: (id: string) =>
       request(
         LEARNER_CONTEXT_AUDIENCE,
@@ -130,7 +211,7 @@ export function createClient(deps: Dependencies, caller: Caller) {
         SUPPORT_REQUEST_SCOPES.write,
         '/support-requests',
         supportRequestSchema,
-        { body, key },
+        { body, key, created: true },
       ),
   };
 }

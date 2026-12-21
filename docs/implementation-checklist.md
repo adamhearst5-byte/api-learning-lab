@@ -43,11 +43,11 @@ Use the [v2 design](phase-1-architecture.md) and [learning roadmap](learning-roa
 - [x] Validate incoming variables and downstream data. Preserve partial results when a sibling field fails
 - [x] Cache local application grants by audience and scope, with early renewal and concurrent request sharing
 - [x] Run the [first exercise](first-graphql-request.md) with the five GraphQL requests in Bruno
-- [ ] Extend the portal operations for sessions, support updates, escalation, closure and notifications
-- [ ] Pass safe correlation metadata to the REST handlers and expose it on every GraphQL error
-- [ ] Verify the three-second REST timeout, quota handling and one bounded grant refresh for eligible reads. Prove that mutations are never replayed automatically
-- [ ] Test fixed downstream stubs and the gateway transport against the same contracts
-- [ ] Replace development labels with verified tokens in the Phase 7 identity exercises
+- [x] Extend the portal operations for sessions, support updates, escalation, closure and notifications
+- [x] Pass safe correlation metadata to the REST handlers and expose it on every GraphQL error
+- [x] Verify the three-second REST timeout, quota handling and one bounded grant refresh for eligible reads. Prove that mutations are never replayed automatically
+- [x] Test fixed downstream stubs and the gateway transport against the same contracts
+- [x] Verify direct and gateway routing with Bruno. Signed credentials are tracked separately under Phase 7.
 
 Study Progress remains available through REST only for the Phase 17 exercise.
 

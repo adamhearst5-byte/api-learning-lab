@@ -1,4 +1,12 @@
-import { learnerIdSchema, createSupportRequestBodySchema } from '@lab/validation';
+import {
+  sessionIdSchema,
+  supportRequestIdSchema,
+  updateSupportRequestBodySchema,
+  escalateSupportRequestBodySchema,
+  closeSupportRequestBodySchema,
+  learnerIdSchema,
+  createSupportRequestBodySchema,
+} from '@lab/validation';
 import { LabError, type Caller, type Dependencies } from './client';
 import { createServices } from './services';
 
@@ -23,6 +31,20 @@ export const typeDefs = `
     delivery: String!
     enrolmentStatus: String!
   }
+  type Session {
+    sessionId: ID!
+    learnerId: ID!
+    adviserId: ID!
+    status: String!
+    openedAt: String!
+    closedAt: String
+  }
+  type Notification {
+    notificationId: ID!
+    requestId: ID!
+    kind: String!
+    createdAt: String!
+  }
   type SupportRequest {
     requestId: ID!
     learnerId: ID!
@@ -32,9 +54,14 @@ export const typeDefs = `
     category: String!
     status: String!
     priority: String!
+    updatedAt: String!
+    closedAt: String
+    resolution: String
     createdAt: String!
   }
   type Query {
+    session(sessionId:ID!): Session
+    notifications(learnerId:ID!,requestId:ID!): [Notification!]
     learnerProfile(learnerId: ID!): LearnerProfile
     studyModules(learnerId: ID!): [StudyModule!]
     supportRequests(learnerId: ID!): [SupportRequest!]
@@ -45,7 +72,13 @@ export const typeDefs = `
     details: String!
     category: String!
   }
+  input SupportUpdate { summary: String, details: String }
   type Mutation {
+    openSession(learnerId:ID!): Session
+    closeSession(sessionId:ID!): Session
+    updateSupportRequest(learnerId:ID!,requestId:ID!,input:SupportUpdate!): SupportRequest
+    escalateSupportRequest(learnerId:ID!,requestId:ID!,reason:String!): SupportRequest
+    closeSupportRequest(learnerId:ID!,requestId:ID!,resolution:String!): SupportRequest
     createSupportRequest(input: NewSupportRequest!, idempotencyKey: String!): SupportRequest
   }
 `;
@@ -72,13 +105,68 @@ interface CreateArgs {
   input: { learnerId: string; category: string; summary: string; details: string };
   idempotencyKey: string;
 }
+function validated<T>(
+  schema: { safeParse: (value: unknown) => { success: true; data: T } | { success: false } },
+  value: unknown,
+): T {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) throw new LabError('BAD_USER_INPUT');
+  return parsed.data;
+}
+type TicketArgs = { learnerId: string; requestId: string };
+function ticketIds(args: TicketArgs) {
+  return [
+    validated(learnerIdSchema, args.learnerId),
+    validated(supportRequestIdSchema, args.requestId),
+  ] as const;
+}
 export const resolvers = {
   Query: {
+    session(_root: unknown, args: { sessionId: string }, ctx: Context) {
+      authorise(ctx.caller, 'portal.read');
+      return ctx.services.session(validated(sessionIdSchema, args.sessionId));
+    },
+    notifications(_root: unknown, args: TicketArgs, ctx: Context) {
+      authorise(ctx.caller, 'portal.read');
+      return ctx.services.notifications(...ticketIds(args));
+    },
     learnerProfile: read('profile'),
     studyModules: read('modules'),
     supportRequests: read('support'),
   },
   Mutation: {
+    openSession(_root: unknown, args: { learnerId: string }, ctx: Context) {
+      authorise(ctx.caller, 'portal.write');
+      return ctx.services.openSession(validated(learnerIdSchema, args.learnerId));
+    },
+    closeSession(_root: unknown, args: { sessionId: string }, ctx: Context) {
+      authorise(ctx.caller, 'portal.write');
+      return ctx.services.closeSession(validated(sessionIdSchema, args.sessionId));
+    },
+    updateSupportRequest(_root: unknown, args: TicketArgs & { input: unknown }, ctx: Context) {
+      authorise(ctx.caller, 'portal.write');
+      return ctx.services.change(
+        ...ticketIds(args),
+        'update',
+        validated(updateSupportRequestBodySchema, args.input),
+      );
+    },
+    escalateSupportRequest(_root: unknown, args: TicketArgs & { reason: string }, ctx: Context) {
+      authorise(ctx.caller, 'portal.write');
+      return ctx.services.change(
+        ...ticketIds(args),
+        'escalate',
+        validated(escalateSupportRequestBodySchema, { reason: args.reason }),
+      );
+    },
+    closeSupportRequest(_root: unknown, args: TicketArgs & { resolution: string }, ctx: Context) {
+      authorise(ctx.caller, 'portal.write');
+      return ctx.services.change(
+        ...ticketIds(args),
+        'close',
+        validated(closeSupportRequestBodySchema, { resolution: args.resolution }),
+      );
+    },
     createSupportRequest(_root: unknown, { input, idempotencyKey }: CreateArgs, ctx: Context) {
       authorise(ctx.caller, 'portal.write');
       // The adviser comes from the verified caller, never the mutation input.
