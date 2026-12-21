@@ -30,3 +30,6 @@ logs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Rebuilt by npm run codegen
+apps/learning-ui/src/generated/

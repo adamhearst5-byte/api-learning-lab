@@ -4,7 +4,7 @@
 
 All advisers, learners, organisations, services and records are invented. Public technology names refer to the tools being taught. Use synthetic data throughout.
 
-**Runnable today.** `npm run dev` starts the GraphQL backend-for-frontend (BFF) and four REST listeners on loopback. Bruno can call them directly. The BFF uses local labels and calls three services directly. [Try the first query](first-graphql-request.md). The browser portal, gateways, signed tokens and MSAL integration are planned. Study Progress stays REST-only until the learner's Phase 17 exercise.
+**Runnable today.** `npm run dev` starts the React portal, the GraphQL backend-for-frontend (BFF) and four REST listeners on loopback. Bruno can call them directly. The BFF uses local labels and calls three services directly or through the optional downstream gateway. [Try the first query](first-graphql-request.md). The portal shows browser activity. The full learning trace, inbound gateway, signed tokens and MSAL integration are planned. Study Progress stays REST-only until the learner's Phase 17 exercise.
 
 ## 0. Local environment assumptions
 

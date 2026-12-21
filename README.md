@@ -4,7 +4,7 @@ A fictional Study Support Portal built to learn API integration by running it, t
 
 **Everything in this repository is invented.** The organisation, the applications, the APIs, the learners and every identifier are synthetic. It is for education only.
 
-## What it will be
+## What the lab covers
 
 - A React frontend talking to a GraphQL backend-for-frontend (BFF).
 - Four fictional REST APIs, with separate inbound and downstream gateway exercises. Study Progress remains REST-only until Phase 17.
@@ -13,7 +13,7 @@ A fictional Study Support Portal built to learn API integration by running it, t
 
 Read the [v2 architecture](docs/phase-1-architecture.md) and the [18-phase learning roadmap](docs/learning-roadmap.md). Start with the [first GraphQL exercise](docs/first-graphql-request.md).
 
-The planned portal teaches two identities. The adviser signs in and the BFF obtains its own application grant for downstream calls. The default exercises use a fictional issuer. An optional local workshop will use MSAL Browser and MSAL React with an isolated Microsoft Entra ID test tenant. The core exercises and GitHub Pages demo require no Microsoft account.
+The local portal uses simulated adviser permissions. The BFF gets its own application grant for downstream calls. A fictional issuer is planned for Phase 7. An optional local workshop will use MSAL Browser and MSAL React with an isolated Microsoft Entra ID test tenant. The core exercises and GitHub Pages demo require no Microsoft account.
 
 ## Where it is now
 
@@ -21,12 +21,11 @@ The project is built in phases. Progress is tracked in [docs/implementation-chec
 
 | Done | Not yet |
 |---|---|
-| Design (Phase 1) | React portal and learning screens |
+| Design (Phase 1) | Learning dashboard and lessons |
 | Workspace, tooling and CI (Phase 2) | Docker Compose and the one-command start |
 | Four local Express APIs and a Bruno collection (Phase 3) | The GitHub Pages demo |
 | Local GraphQL BFF and optional downstream gateway (Phase 4) | MSAL sign-in, identity provider and inbound gateway |
-
-You can run the APIs now. The portal UI comes later.
+| React and Apollo adviser portal (Phase 5) | Full 22-stage trace and inspector |
 
 ## Run the checks
 
@@ -37,11 +36,19 @@ npm ci
 npm run check
 ```
 
-`npm run check` runs ESLint, Prettier, strict type-checks and the tests. Expect 89 passing tests.
+`npm run check` generates typed GraphQL operations, runs ESLint, Prettier and strict TypeScript checks, executes 89 backend tests and 7 UI tests, then builds the portal. Run `npm run codegen` after changing the schema or the operations during development.
 
 ## Start the lab
 
-Run `npm run dev` after installation. This starts the GraphQL BFF on `http://127.0.0.1:4100/graphql` and all four REST APIs. Open [Follow a module request through the BFF](docs/first-graphql-request.md) for a first exercise in Bruno or PowerShell. The endpoint accepts JSON POST requests. There is no web UI yet.
+From the repository root, run `npm run dev` after installation. Open [the local portal](http://127.0.0.1:5173/portal) in a browser. Vite forwards `/graphql` to the BFF on port 4100. All four REST services start automatically. Use invented information only.
+
+1. Select **Start session**. Filter the modules or open a module to inspect its details.
+2. Choose **New request**. Create a fictional case, edit it, escalate it and close it. Reopen its details to see both notifications.
+3. Open **API activity** to compare the operation names, response codes, timing and correlation IDs. These are browser observations. Server trace events arrive in Phase 6.
+4. End the session. Select `learner-003` to see the empty state. Switch accounts using the top-right menu to test read-only access. Changing accounts clears the portal cache and activity history.
+5. Press Ctrl+C to stop the lab. Restart to reset the in-memory records.
+
+For the API exercises without Vite, run `npm run dev:backend`. See [Follow a module request through the BFF](docs/first-graphql-request.md) for Bruno and PowerShell examples.
 
 ## Compare the two request paths
 
@@ -76,6 +83,7 @@ In Bruno, open `bruno/local-apis` and run the whole collection in order. With th
 ## Layout
 
 ```text
+apps/learning-ui/       React portal, generated operations and browser component tests
 apps/demo-bff/          Local Apollo Server and HTTP transport
 apps/local-apis/        Local Express hosts and development launcher
 bruno/local-apis/       Eight REST requests

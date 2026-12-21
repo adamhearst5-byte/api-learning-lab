@@ -19,7 +19,7 @@ Use the [v2 design](phase-1-architecture.md) and [learning roadmap](learning-roa
 
 ### Deviations from the brief
 
-- **Test runner.** The brief names Vitest or Jest. The shared packages use Node's built-in test runner instead, because they have no framework to test and it needs no extra dependency. Vitest is still planned for the React application.
+- **Test runner.** The brief names Vitest or Jest. The shared packages use Node's built-in test runner instead, because they have no framework to test and it needs no extra dependency. The React portal uses Vitest and Testing Library.
 - **Zod version.** Retained 3.25.76, the latest 3.x release at lockfile generation. Moving to 4.x is a separate contract migration.
 
 ## Phase 3: fictional downstream REST APIs
@@ -51,9 +51,17 @@ Use the [v2 design](phase-1-architecture.md) and [learning roadmap](learning-roa
 
 Study Progress remains available through REST only for the Phase 17 exercise.
 
-## Phases 5 to 8 — planned portal and identity exercises
+## Phase 5 — React adviser portal
 
-- [ ] **5** Generate typed operations. Test Apollo Link headers, account changes, Zustand UI state, partial results and render recovery
+- [x] Run the portal through Vite, Apollo Client and the local GraphQL endpoint
+- [x] Generate typed operations from the BFF schema. Verify Apollo Link headers and cache behaviour
+- [x] Verify learner selection, module filtering, adviser sessions, request changes and notifications in Chromium
+- [x] Keep UI state in Zustand. Reset account data and prevent delayed responses from entering a different account’s history
+- [x] Test loading, empty and partial results, render recovery, failed requests and idempotency keys with Vitest and Testing Library
+- [x] Exercise desktop and mobile layouts with both direct and gateway routing. Verify the local simulation label and read-only controls
+
+## Phases 6 to 8 — planned tracing and identity exercises
+
 - [ ] **6** Follow one correlation ID from the portal through all active hops and back. Verify redaction, request IDs and skipped stages
 - [ ] **7A** Run the account-free PKCE simulation. Test the inbound gateway, BFF signature and claims verification, scope checks and learner access
 - [ ] **7B** Test application grants through the downstream gateway, including key rotation, expiry, wrong audience and parallel acquisition

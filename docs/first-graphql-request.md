@@ -4,7 +4,7 @@
 
 ## 1. Run the request
 
-From the repository root, run `npm ci` once and then `npm run dev`. This starts the GraphQL backend-for-frontend (BFF) and the four REST APIs on your computer. Use fictional data only. The local launcher accepts public demonstration labels. OAuth, the gateway and the browser portal come later.
+From the repository root, run `npm ci` once and then `npm run dev`. This starts the GraphQL backend-for-frontend (BFF) and the four REST APIs on your computer. Use fictional data only. The local launcher accepts public demonstration labels. The [local portal](http://127.0.0.1:5173/portal) also starts. Its LearnerOverview operation requests the same module fields alongside profile and support data. OAuth comes later.
 
 Open `bruno/local-graphql` in Bruno and run **01 Get study modules**. Alternatively, use a second PowerShell window.
 
