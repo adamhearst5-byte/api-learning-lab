@@ -33,9 +33,11 @@ const labels = new Map<string, VerifiedToken>();
 function register(label: string, audience: Service, scopes: string[]) {
   labels.set(label, { subject: 'learning-bff', audience, scopes });
 }
+register('demo-context-read', LEARNER_CONTEXT_AUDIENCE, [LEARNER_CONTEXT_SCOPES.read]);
 register('demo-context', LEARNER_CONTEXT_AUDIENCE, Object.values(LEARNER_CONTEXT_SCOPES));
 register('demo-modules', MODULE_CATALOGUE_AUDIENCE, [MODULE_CATALOGUE_SCOPES.read]);
 register('demo-progress', STUDY_PROGRESS_AUDIENCE, [STUDY_PROGRESS_SCOPES.read]);
+register('demo-support-write', SUPPORT_REQUEST_AUDIENCE, [SUPPORT_REQUEST_SCOPES.write]);
 register('demo-support', SUPPORT_REQUEST_AUDIENCE, Object.values(SUPPORT_REQUEST_SCOPES));
 register('demo-support-read', SUPPORT_REQUEST_AUDIENCE, [SUPPORT_REQUEST_SCOPES.read]);
 
@@ -51,4 +53,24 @@ export function createHost(name: Service, verifyToken: TokenVerifier) {
       reportError: (_error, id) => console.error(name, id, 'Handler failed'),
     }),
   );
+}
+
+export function startLocalApis(selected: string[] = []) {
+  const names = Object.keys(services) as Service[];
+  if (selected.some((name) => !Object.hasOwn(services, name))) {
+    throw new Error('Choose a service from ' + names.join(', '));
+  }
+
+  console.log('Local exercise only. Public demo labels are enabled. Restart to reset data.');
+  for (const name of names) {
+    if (selected.length && !selected.includes(name)) continue;
+    const { port } = services[name];
+    createHost(name, verifyLocalLabel).listen(port, '127.0.0.1', (error) => {
+      if (error) {
+        console.error('Unable to start', name, 'on port', port);
+        process.exit(1);
+      }
+      console.log(name, 'http://127.0.0.1:' + port + '/health');
+    });
+  }
 }

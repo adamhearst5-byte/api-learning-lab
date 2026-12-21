@@ -36,6 +36,18 @@ Updated at the end of each phase. "Checked" means it was run and passed, not tha
 - [ ] Real token verification (arrives with the identity provider in Phase 7; tests use a stand-in)
 - [x] Eight requests passed against the local hosts with Bruno CLI 4.4.0, including 401, 403 and an idempotent replay
 
-## Phases 4 to 18
+## Phase 4 — GraphQL backend for the portal
+
+- [x] Apollo Server and Express on loopback with a shared TypeScript schema, resolvers, services, API client and mappers
+- [x] Read a learner profile, study modules and support requests. Create a support request with an idempotency key
+- [x] Validate incoming variables and downstream data. Preserve partial results when a sibling field fails
+- [x] Cache local application grants by audience and scope, with early renewal and concurrent request sharing
+- [x] Run the [first exercise](first-graphql-request.md) with the five GraphQL requests in Bruno
+- [ ] Extend the portal operations for sessions, support updates, escalation, closure and notifications
+- [ ] Replace local adviser and application labels with the identity provider in Phase 7
+
+Study Progress remains available through REST only for the Phase 17 exercise.
+
+## Phases 5 to 18
 
 Not started. See the roadmap in the architecture document, section 11.

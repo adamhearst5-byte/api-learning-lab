@@ -19,9 +19,10 @@ The project is built in phases. Progress is tracked in [docs/implementation-chec
 
 | Done | Not yet |
 |---|---|
-| Design (Phase 1) | The BFF, the React application, the identity provider |
+| Design (Phase 1) | React portal and learning screens |
 | Workspace, tooling and CI (Phase 2) | Docker Compose and the one-command start |
 | Four local Express APIs and a Bruno collection (Phase 3) | The GitHub Pages demo |
+| Local GraphQL BFF with three reads and one write (Phase 4 in progress) | OAuth sign-in, identity provider and gateway |
 
 You can run the APIs now. The portal UI comes later.
 
@@ -34,11 +35,15 @@ npm ci
 npm run check
 ```
 
-`npm run check` runs ESLint, Prettier, strict type-checks and the tests. Expect 67 passing tests.
+`npm run check` runs ESLint, Prettier, strict type-checks and the tests. Expect 80 passing tests.
 
-## Try the APIs
+## Start the lab
 
-After `npm ci`, run `npm run dev:apis`. Leave the terminal open. Each app listens on the loopback interface and has an independent in-memory store. Press Ctrl+C and restart to reset all changes. To run one service, use `npm run dev:apis -- module-catalogue-api`.
+Run `npm run dev` after installation. This starts the GraphQL BFF on `http://127.0.0.1:4100/graphql` and all four REST APIs. Open [Follow a module request through the BFF](docs/first-graphql-request.md) for a first exercise in Bruno or PowerShell. The endpoint accepts JSON POST requests. There is no web UI yet.
+
+## Try the REST APIs
+
+If you only need REST, use `npm run dev:apis` instead of `npm run dev`. Leave the terminal open. Each app listens on the loopback interface and has an independent in-memory store. Press Ctrl+C and restart to reset all changes. To run one service, use `npm run dev:apis -- module-catalogue-api`.
 
 | API | Port | Example path | Local bearer label |
 |---|---|---|---|
@@ -63,9 +68,12 @@ In Bruno, open `bruno/local-apis` and run the whole collection in order. With th
 ## Layout
 
 ```text
+apps/demo-bff/          Local Apollo Server and HTTP transport
 apps/local-apis/        Local Express hosts and development launcher
-bruno/local-apis/       Eight executable requests
+bruno/local-apis/       Eight REST requests
+bruno/local-graphql/    Five GraphQL requests
 packages/
+  bff-core/             Schema, resolvers, services, API client and token cache
   validation/           Zod schemas: the contract for every fictional API
   fixtures/             All synthetic data, in one place
   fictional-api-core/   The four fictional REST APIs, with no web framework

@@ -1,0 +1,149 @@
+import { once } from 'node:events';
+import { it, type TestContext } from 'node:test';
+import assert from 'node:assert/strict';
+import type { Express } from 'express';
+import { createHost, verifyLocalLabel } from '@lab/local-apis';
+import type { Audience, Transport } from '@lab/bff-core';
+import { createLocalBff } from '../src/server';
+import { localDependencies, httpTransport } from '../src/local';
+
+async function listen(t: TestContext, app: Express) {
+  const server = app.listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  const addr = server.address();
+  assert.ok(addr && typeof addr === 'object');
+  return 'http://127.0.0.1:' + addr.port;
+}
+
+interface Result {
+  errors?: { extensions: { code: string } }[];
+  data?: {
+    learnerProfile?: { displayName: string };
+    studyModules?: { credits: number }[] | null;
+    supportRequests?: { requestId: string }[];
+    createSupportRequest?: { requestId: string; openedBy: string };
+  };
+}
+async function launch(t: TestContext, send?: Transport) {
+  const origins = new Map<Audience, string>();
+  if (!send) {
+    for (const name of [
+      'learner-context-api',
+      'module-catalogue-api',
+      'support-request-api',
+    ] as const) {
+      origins.set(name, await listen(t, createHost(name, verifyLocalLabel)));
+    }
+  }
+  const { app, stop } = await createLocalBff(
+    localDependencies(
+      send ??
+        httpTransport((name) => {
+          const url = origins.get(name);
+          assert.ok(url);
+          return url;
+        }),
+    ),
+  );
+  t.after(stop);
+  const url = (await listen(t, app)) + '/graphql';
+  return async (query: string, label = 'demo-adviser', variables: Record<string, string> = {}) => {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: 'Bearer ' + label,
+        'x-channel': 'LEARNING_PORTAL',
+        'x-correlation-id': 'learning-action',
+      },
+      body: JSON.stringify({ query, variables }),
+    });
+    const body = (await res.json()) as Result;
+    return { res, body };
+  };
+}
+
+const read = `query Portal($id:ID!){
+  learnerProfile(learnerId:$id){displayName}
+  studyModules(learnerId:$id){credits}
+  supportRequests(learnerId:$id){requestId}
+}`;
+const write = `mutation Create {
+  createSupportRequest(input:{learnerId:"learner-001",category:"technical",summary:"Example",details:"Upload stopped"},idempotencyKey:"shared-key-001"){
+    requestId openedBy
+  }
+}`;
+
+it('executes a combined portal query over HTTP and distinguishes empty from missing', async (t) => {
+  const run = await launch(t);
+  const { res, body } = await run(read, 'demo-reader', { id: 'learner-001' });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('x-correlation-id'), 'learning-action');
+  assert.equal(body.errors, undefined);
+  assert.equal(body.data?.learnerProfile?.displayName, 'Example Learner One');
+  assert.equal(body.data?.studyModules?.[0]?.credits, 20);
+  assert.equal(body.data?.supportRequests?.length, 2);
+  const empty = await run(read, 'demo-reader', { id: 'learner-003' });
+  assert.deepEqual(empty.body.data?.studyModules, []);
+  const missing = await run(read, 'demo-reader', { id: 'learner-999' });
+  assert.equal(missing.res.status, 200);
+  assert.equal(missing.body.data?.studyModules, null);
+  assert.equal(missing.body.errors?.[0]?.extensions.code, 'NOT_FOUND');
+});
+
+it('distinguishes invalid user tokens from missing write scope and rejects both before transport', async (t) => {
+  let calls = 0;
+  const run = await launch(t, async () => {
+    calls++;
+    throw new Error();
+  });
+  const invalid = await run(write, 'demo-modules');
+  assert.equal(invalid.res.status, 401);
+  const denied = await run(write, 'demo-reader');
+  assert.equal(denied.res.status, 200);
+  assert.equal(denied.body.errors?.[0]?.extensions.code, 'FORBIDDEN');
+  assert.equal(calls, 0);
+});
+
+it('creates one support request for two identical mutations and derives the adviser from the caller', async (t) => {
+  const run = await launch(t);
+  const first = await run(write);
+  const replay = await run(write);
+  assert.equal(first.body.errors, undefined);
+  assert.equal(first.body.data?.createSupportRequest?.openedBy, 'adviser-example');
+  assert.deepEqual(first.body.data, replay.body.data);
+  const after = await run(read, 'demo-adviser', { id: 'learner-001' });
+  assert.equal(after.body.data?.supportRequests?.length, 3);
+});
+
+it('keeps service diagnostics and response bodies outside the GraphQL error', async (t) => {
+  const run = await launch(t, async () => ({
+    status: 500,
+    body: { details: 'private service detail' },
+  }));
+  const { body } = await run(read, 'demo-adviser', { id: 'learner-001' });
+  assert.equal(body.errors?.[0]?.extensions.code, 'SERVICE_UNAVAILABLE');
+  assert.doesNotMatch(JSON.stringify(body), /private service detail|stacktrace/);
+});
+
+it('leaves the progress integration out of the GraphQL schema', async (t) => {
+  const run = await launch(t, async () => {
+    throw new Error();
+  });
+  const { body } = await run('{studyProgress(learnerId:"learner-001"){percentComplete}}');
+  assert.equal(body.errors?.[0]?.extensions.code, 'GRAPHQL_VALIDATION_FAILED');
+});
+
+it('keeps a successful sibling field when the catalogue returns an invalid body', async (t) => {
+  const run = await launch(t, async (name) => {
+    if (name === 'module-catalogue-api') return { status: 200, body: { items: null } };
+    return { status: 200, body: { learner_id: 'learner-001', items: [] } };
+  });
+  const { body } = await run(
+    '{studyModules(learnerId:"learner-001"){title} supportRequests(learnerId:"learner-001"){summary}}',
+  );
+  assert.equal(body.data?.studyModules, null);
+  assert.deepEqual(body.data?.supportRequests, []);
+  assert.equal(body.errors?.[0]?.extensions.code, 'INVALID_RESPONSE');
+});

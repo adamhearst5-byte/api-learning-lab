@@ -18,7 +18,8 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write \"**/*.{ts,js}\" \"**/package.json\" \".github/workflows/*.yml\"",
     "format:check": "prettier --check \"**/*.{ts,js}\" \"**/package.json\" \".github/workflows/*.yml\"",
-    "dev:apis": "node --import tsx apps/local-apis/src/start.ts"
+    "dev:apis": "node --import tsx apps/local-apis/src/start.ts",
+    "dev": "node --import tsx apps/demo-bff/src/start.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
