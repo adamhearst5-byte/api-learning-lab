@@ -7,11 +7,13 @@ A fictional Study Support Portal built to learn API integration by running it, t
 ## What it will be
 
 - A React frontend talking to a GraphQL backend-for-frontend (BFF).
-- Four fictional REST APIs behind the BFF, with OAuth 2.0 between them.
+- Four fictional REST APIs, with separate inbound and downstream gateway exercises. Study Progress remains REST-only until Phase 17.
 - A learning area that shows each request moving through every layer.
 - Two ways to use it: the full lab on your own computer with Docker Compose, and a static demo on GitHub Pages.
 
-The full design is in [docs/phase-1-architecture.md](docs/phase-1-architecture.md).
+Read the [v2 architecture](docs/phase-1-architecture.md) and the [18-phase learning roadmap](docs/learning-roadmap.md). Start with the [first GraphQL exercise](docs/first-graphql-request.md).
+
+The planned portal teaches two identities. The adviser signs in and the BFF obtains its own application grant for downstream calls. The default exercises use a fictional issuer. An optional local workshop will use MSAL Browser and MSAL React with an isolated Microsoft Entra ID test tenant. The core exercises and GitHub Pages demo require no Microsoft account.
 
 ## Where it is now
 
@@ -22,7 +24,7 @@ The project is built in phases. Progress is tracked in [docs/implementation-chec
 | Design (Phase 1) | React portal and learning screens |
 | Workspace, tooling and CI (Phase 2) | Docker Compose and the one-command start |
 | Four local Express APIs and a Bruno collection (Phase 3) | The GitHub Pages demo |
-| Local GraphQL BFF with three reads and one write (Phase 4 in progress) | OAuth sign-in, identity provider and gateway |
+| Local GraphQL BFF with three reads and one write (Phase 4 in progress) | MSAL sign-in, identity provider and both gateways |
 
 You can run the APIs now. The portal UI comes later.
 
@@ -79,6 +81,7 @@ packages/
   fictional-api-core/   The four fictional REST APIs, with no web framework
 docs/
   phase-1-architecture.md
+  learning-roadmap.md
   implementation-checklist.md
 ```
 

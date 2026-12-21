@@ -1,6 +1,6 @@
 # Implementation checklist
 
-Updated at the end of each phase. "Checked" means it was run and passed, not that it was written.
+Use the [v2 design](phase-1-architecture.md) and [learning roadmap](learning-roadmap.md) alongside this checklist. Tick an implementation item only after its verification passes.
 
 ## Phase 0 and Phase 1
 
@@ -44,10 +44,31 @@ Updated at the end of each phase. "Checked" means it was run and passed, not tha
 - [x] Cache local application grants by audience and scope, with early renewal and concurrent request sharing
 - [x] Run the [first exercise](first-graphql-request.md) with the five GraphQL requests in Bruno
 - [ ] Extend the portal operations for sessions, support updates, escalation, closure and notifications
-- [ ] Replace local adviser and application labels with the identity provider in Phase 7
+- [ ] Pass safe correlation metadata to the REST handlers and expose it on every GraphQL error
+- [ ] Verify the three-second REST timeout, quota handling and one bounded grant refresh for eligible reads. Prove that mutations are never replayed automatically
+- [ ] Test fixed downstream stubs and the gateway transport against the same contracts
+- [ ] Replace development labels with verified tokens in the Phase 7 identity exercises
 
 Study Progress remains available through REST only for the Phase 17 exercise.
 
-## Phases 5 to 18
+## Phases 5 to 8 — planned portal and identity exercises
 
-Not started. See the roadmap in the architecture document, section 11.
+- [ ] **5** Generate typed operations. Test Apollo Link headers, account changes, Zustand UI state, partial results and render recovery
+- [ ] **6** Follow one correlation ID from the portal through all active hops and back. Verify redaction, request IDs and skipped stages
+- [ ] **7A** Run the account-free PKCE simulation. Test the inbound gateway, BFF signature and claims verification, scope checks and learner access
+- [ ] **7B** Test application grants through the downstream gateway, including key rotation, expiry, wrong audience and parallel acquisition
+- [ ] **7C** In the optional local MSAL workshop, verify account selection, silent acquisition, interaction recovery and sign-out with an isolated test identity. Keep this separate from CI
+- [ ] **8** Cover each [debugging scenario](learning-roadmap.md#debugging-practice) with a deterministic test and a learner-facing exercise
+
+## Phases 9 to 18 — planned learning tools and delivery
+
+- [ ] **9** Run the extended Bruno and curl exercises in the supported synthetic environments
+- [ ] **10** Verify the architecture and source explorers expose only the approved teaching files
+- [ ] **11** Test local revision scheduling and learner progress reset
+- [ ] **12** Pass schema, stub, cross-host and Playwright exercises using fictional accounts
+- [ ] **13** Verify logs, metrics, readiness and shutdown under failure
+- [ ] **14** Start the private Compose stack from a clean checkout and test the single published entry point
+- [ ] **15** Verify Pages navigation, simulation labels and absence of live identity configuration
+- [ ] **16** Record security, accessibility and dependency review evidence
+- [ ] **17** Keep Study Progress unintegrated in the starter. Verify the reference exercise on its separate branch
+- [ ] **18** Rehearse the final independent assessment and publish the revision guide

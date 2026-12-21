@@ -1,21 +1,21 @@
-# API Learning Lab — Phase 1: Architecture and Learning Design
+# Study Support Portal architecture · v2
 
-Status: approved on 1 December 2026.
+**Design revision of 21 December 2026.** This document describes the target lab. The [implementation checklist](implementation-checklist.md) records verified behaviour. The [learning roadmap](learning-roadmap.md) pairs each build phase with an exercise.
 
-Everything here is fictional. No organisation, API, header, URL or identifier in this document is taken from a real system.
+All advisers, learners, organisations, services and records are invented. Public technology names refer to the tools being taught. Use synthetic data throughout.
 
----
+**Runnable today.** `npm run dev` starts the GraphQL backend-for-frontend (BFF) and four REST listeners on loopback. Bruno can call them directly. The BFF uses local labels and calls three services directly. [Try the first query](first-graphql-request.md). The browser portal, gateways, signed tokens and MSAL integration are planned. Study Progress stays REST-only until the learner's Phase 17 exercise.
 
-## 0. Phase 0 decisions (made without you)
+## 0. Local environment assumptions
 
-You asked not to be involved in Phase 0, so these are assumptions. Only the first one changes the design if it is wrong, and it is a single configuration value.
+These are planning assumptions for the full local lab. The current API exercises only require the tools in the [README](../README.md).
 
 | Question | Assumed answer | If it is wrong |
 |---|---|---|
 | Repository name | `api-learning-lab` | Change one value (`LAB_BASE_PATH`); the Pages address and the Vite `base` follow from it |
 | Windows version | Windows 11, current build | Windows 10 22H2 also works with Docker Desktop on WSL2 |
 | Docker Desktop | Installed, WSL2 backend | Phase 14 adds the install and WSL2 steps |
-| Node.js and Git | A current Node LTS and Git for Windows | Exact versions are pinned in Phase 2 against the official release pages |
+| Node.js and Git | Node version in `.nvmrc` and Git for Windows | Use the CI version for repeatable checks |
 | RAM | 16 GB | The lab is budgeted to stay under about 1.5 GB in total, so 8 GB is workable |
 | GitHub username | Unknown, written as `<your-username>` | Never needed in code; it only appears in the Pages address |
 
@@ -23,128 +23,100 @@ You asked not to be involved in Phase 0, so these are assumptions. Only the firs
 
 ## 1. One codebase, two modes
 
-The central design decision: **the code that matters for learning is written once and hosted twice.**
+The portal has one business endpoint, `POST /graphql`. Only the BFF initiates downstream business requests. The learning tools can call isolated fixtures directly for comparison. A shared TypeScript core runs the schema, resolvers, services, contracts, mappers and fictional handlers. Hosts supply HTTP, clocks, IDs, token acquisition, verification and trace publishing. React, MSAL, Express and browser storage stay outside the shared packages.
 
-Resolvers, domain services, downstream API clients, Zod validation, mappers, the fictional API handlers, the token logic and the fixtures are written as plain TypeScript with no dependency on Node.js or the browser. Anything environment-specific (HTTP transport, clock, ID generation, key storage, trace publishing) is passed in.
-
-- **Mode 1, full local lab.** Express, Apollo Server and Docker containers host that code. Every hop is a real network request.
-- **Mode 2, GitHub Pages demo.** A service worker in the browser hosts the same code. Resolvers, services, validation and mappers really execute; only the network hops between them are simulated.
-
-This is what keeps the demo honest. It does not replay recorded traces that could go stale. It runs the real logic and only fakes the wires.
-
-### Mode 1: full local lab
+### Full local lab
 
 ```mermaid
-flowchart TB
-    subgraph PC["Your Windows computer"]
-        Browser["Browser<br/>React + Apollo Client"]
-        Bruno["Bruno"]
-        subgraph Docker["Docker Compose"]
-            subgraph Edge["edge network"]
-                Nginx["Nginx<br/>127.0.0.1:8080<br/>serves the UI, proxies the rest"]
-            end
-            subgraph Backend["backend network (no published ports)"]
-                Gateway["mock-gateway<br/>token and header checks"]
-                BFF["demo-bff<br/>Express + Apollo Server"]
-                IdP["mock-identity-provider<br/>OIDC + client credentials"]
-                Ctx["learner-context-api"]
-                Mod["module-catalogue-api"]
-                Prog["study-progress-api"]
-                Sup["support-request-api<br/>+ notification routes"]
-            end
-        end
-    end
-    Browser -->|HTTP| Nginx
-    Bruno -->|HTTP| Nginx
-    Nginx -->|/graphql, /learning| Gateway
-    Nginx -->|/identity public endpoints| IdP
-    Gateway --> BFF
-    Gateway -.->|fetch signing keys| IdP
-    BFF -->|client credentials| IdP
-    BFF --> Ctx
-    BFF --> Mod
-    BFF --> Prog
-    BFF --> Sup
+flowchart TD
+    UI["React and Apollo Client"] --> Edge["Nginx on loopback"]
+    Bruno["Bruno"] --> Edge
+    Edge --> Ingress["Inbound gateway"]
+    Ingress --> BFF["GraphQL BFF"]
+    BFF --> Outbound["Downstream gateway"]
+    Outbound --> Context["Learner Context"]
+    Outbound --> Modules["Module Catalogue"]
+    Outbound --> Support["Support Request"]
+    Progress["Study Progress"] -.-> Exercise["REST exercise only until Phase 17"]
 ```
 
-Nginx is the only container with a published port, and it is bound to `127.0.0.1`. The gateway and the identity provider are attached to both networks, so Nginx can reach them. The BFF and the fictional APIs are on the backend network only, so Nginx cannot reach them at all; the only way in is through the gateway.
+The diagram shows business traffic. Section 6 describes the two token exchanges. Only Nginx publishes a port in the final Compose setup, bound to `127.0.0.1:8080`. It routes `/graphql` and `/learning` through the inbound gateway and exposes only the designated public endpoints of the fictional issuer under `/identity`.
 
-### Mode 2: GitHub Pages demo
+The **inbound gateway** checks the adviser's access token, required headers and request limits. The **downstream gateway** is a separate policy exercise. It accepts only the BFF's application identity, routes to a fixed list of services, checks the intended audience and applies quotas. In the gateway exercise, the BFF has no direct business route to the REST listeners. The gateway forwards the token for the selected API, which verifies it independently. The two gateway roles can use the same proxy code with separate policies.
+
+### GitHub Pages demo
 
 ```mermaid
-flowchart TB
-    subgraph Pages["GitHub Pages (static files only)"]
-        Files["index.html, JS bundle,<br/>service worker, 404.html"]
-    end
-    subgraph Tab["Your browser tab"]
-        UI["React + Apollo Client<br/>(identical to Mode 1)"]
-        SW["Service worker<br/>intercepts /graphql and /identity"]
-        subgraph Shared["Shared code, really executed"]
-            Core["bff-core<br/>schema, resolvers, services,<br/>API clients, Zod, mappers"]
-            Apis["fictional-api-core<br/>API handlers + fixtures"]
-            Idc["identity-core<br/>token issue and validation"]
-        end
-        Sim["Simulated hops<br/>Nginx, gateway, Express, network<br/>every event flagged simulated"]
-    end
-    Files -->|loaded once| UI
-    UI -->|fetch| SW
-    SW --> Sim
-    Sim --> Core
-    Core -->|in-process call, no network| Apis
-    Core --> Idc
+flowchart TD
+    UI["Portal with simulated sign-in"] --> Worker["Service worker"]
+    Worker --> Ingress["Simulated inbound gateway"]
+    Ingress --> Core["Shared GraphQL resolvers and services"]
+    Core --> Outbound["Simulated downstream gateway"]
+    Outbound --> APIs["Shared REST handlers and fixtures"]
+    Worker --> Identity["Fictional session issuer"]
 ```
 
-A banner at the top of every page states the active mode. In demo mode each simulated trace stage carries a visible "simulated" tag.
+The browser executes the shared logic and labels simulated hops in the timeline. The Pages build excludes the live identity adapter and requires no tenant, client secret or external login. The mode banner identifies both the host and the identity exercise.
 
----
+## 2. Follow one request
 
-## 2. Request sequence
-
-`GetStudyModules` in Mode 1, with the token cache empty. The numbers match the 22 trace stages in the brief.
+An adviser opens **Modules** for `learner-001`. The client needs fresh data. These are the planned exchanges for `GetStudyModules` with an empty application token cache. The sequence groups the 22 teaching stages into five participants.
 
 ```mermaid
 sequenceDiagram
-    autonumber
-    actor Adviser
-    participant UI as React + Apollo Client
-    participant NX as Nginx
-    participant GW as mock-gateway
-    participant BFF as demo-bff (Express + Apollo)
-    participant IDP as mock-identity-provider
-    participant API as module-catalogue-api
-
-    Adviser->>UI: Opens the modules tab
-    UI->>UI: Builds GetStudyModules, adds X-Correlation-ID
-    UI->>NX: POST /graphql (user token, X-Channel)
-    NX->>GW: Proxies, enforces size and rate limits
-    GW->>GW: Validates user token and required headers
-    GW->>BFF: Forwards allowlisted headers, new X-Request-ID
-    BFF->>BFF: Parses, validates, picks the resolver
-    BFF->>BFF: Resolver validates input, calls the domain service
-    BFF->>IDP: POST /token (client credentials, scope)
-    IDP-->>BFF: Application token (cached by the BFF)
-    BFF->>API: GET /learners/learner-001/modules (application token)
-    API->>API: Validates token audience, scope and request
-    API-->>BFF: 200 JSON (transport model)
-    BFF->>BFF: Zod validates, mapper builds the domain model
-    BFF-->>GW: 200 GraphQL result
-    GW-->>NX: 200
-    NX-->>UI: 200
-    UI->>UI: Apollo updates the cache, React renders
+    participant UI as Portal
+    participant Entry as Edge and inbound gateway
+    participant B as GraphQL BFF
+    participant Out as Downstream gateway
+    participant API as Module Catalogue
+    UI->>UI: Create correlation ID and acquire BFF access token
+    alt Interaction required
+        UI->>UI: Pause and offer sign-in
+    else Access token ready
+        UI->>Entry: POST /graphql with adviser token and correlation ID
+        Entry->>B: Forward checked request and permitted headers
+        B->>B: Verify caller and authorise learner access
+        B->>B: Request and cache application grant from lab issuer
+        B->>Out: Read modules with application token and correlation ID
+        Out->>API: Route request after policy checks
+        API-->>Out: Return transport data or REST error
+        Out-->>B: Forward result with hop metadata
+        B->>B: Validate data and map fields or normalise errors
+        B-->>Entry: GraphQL result with correlation ID
+        Entry-->>UI: Return response
+        UI->>UI: Render usable data and explain failed fields
+    end
 ```
 
-In Mode 2 the messages between UI and BFF, and between BFF and the API, become in-process calls inside the service worker. The self-calls (parsing, validating, mapping) are unchanged.
+Apollo Client can answer a cached query without a network call. Record the cache decision. A failed sign-in ends the attempt in the browser. A failed transport check ends it before the resolver. A failed resolver may leave other fields usable.
+
+### What the learner can inspect
+
+| Stages | Evidence on the timeline |
+|---|---|
+| 1–3 | User action, typed operation and cache decision, account and silent acquisition outcome |
+| 4–6 | Edge limits, inbound token and header checks, BFF request context |
+| 7–9 | GraphQL parsing and validation, resolver input, operation and record permissions |
+| 10–12 | Domain decision, application token cache lookup, grant request or reuse |
+| 13–15 | Outbound HTTP request, gateway policy, REST authorisation and handler |
+| 16–18 | Gateway response, client status and contract checks, mapping or safe error translation |
+| 19–20 | GraphQL field completion, response and correlation ID through the edge |
+| 21–22 | Apollo result and cache update, rendered state or recovery action |
+
+A stage can have several events for sibling fields or repeated attempts. Mark skipped stages and stop at the actual failure. Never invent a successful downstream call.
 
 ---
 
-## 3. Monorepo structure
+## 3. Target monorepo structure
+
+The current four hosts share `apps/local-apis`. The planned service entries below describe independent deployment units. They reuse that adapter and the same fixtures.
 
 ```text
 api-learning-lab/
 ├── apps/
 │   ├── learning-ui/               React app: the portal and /learn
 │   ├── demo-bff/                  Express + Apollo Server host for bff-core
-│   ├── mock-gateway/              Express proxy: token and header checks
+│   ├── mock-gateway/              Inbound and downstream proxy roles with distinct policies
 │   ├── mock-identity-provider/    Express host for identity-core
 │   ├── learner-context-api/       Session Context + Learner Profile
 │   ├── module-catalogue-api/
@@ -191,14 +163,20 @@ api-learning-lab/
 
 ## 4. Service responsibilities
 
-| Service | Does | Knows | Must not know |
-|---|---|---|---|
-| **learning-ui** | Renders the portal and `/learn`; sends GraphQL; records browser-side trace stages | The user token (in memory only), public configuration | Any client secret, any downstream URL, anything about REST contracts |
-| **Nginx** | Serves the built UI; proxies `/graphql`, `/learning`, `/identity`; body-size limit, rate limit, security headers | Routes | Tokens' contents, business rules |
-| **mock-gateway** | Validates the user token (signature, issuer, audience, expiry); checks required headers; forwards an allowlist of headers; assigns `X-Request-ID` | The identity provider's public keys, the header rules | Business rules, downstream APIs, client secrets |
-| **demo-bff** | Hosts GraphQL; re-verifies the user token; authorises each operation by scope; calls downstream APIs with application tokens; maps and validates responses | Its own client ID and secret, downstream base URLs, the schema | Other services' secrets; how the UI renders |
-| **mock-identity-provider** | Signs user tokens (authorisation code with PKCE); issues application tokens (client credentials); publishes discovery metadata and signing keys | Signing keys, registered clients, synthetic advisers | Business data |
-| **Fictional REST APIs** | Validate the application token's audience and scope; validate the request; return synthetic data | Their own audience, scopes and fixtures | The user token, the BFF's secret, each other's data |
+| Component | Responsibility | Boundary |
+|---|---|---|
+| React portal | Render portal and lessons, select an account, run typed operations | No downstream addresses or client secrets |
+| Apollo Client | Choose a fetch policy, attach action metadata and the BFF access token, process all errors | Cache server data by stable IDs and clear it on account change |
+| Zustand | Track selected learner, lesson state and active correlation ID | Keep credentials out of the store and persistence |
+| Nginx and inbound gateway | Enforce body and rate limits, validate caller and required headers, forward only allowed headers | No business rules or downstream routes |
+| GraphQL BFF | Build verified context, authorise operations and records, acquire app grants, validate and map REST results | Never send the adviser token to a downstream service |
+| Downstream gateway | Match a fixed service route, check the application's grant, apply quotas and pass safe tracing headers | No browser-facing business endpoint or arbitrary destination |
+| Fictional issuer | Issue local adviser or application tokens, publish discovery metadata and public keys | Signing keys remain private |
+| Fictional REST APIs | Verify the application grant, validate requests, own data and state transitions | Reject credentials meant for a different API |
+
+Generate typed GraphQL documents from the schema. Use React error boundaries for rendering failures and explicit component states for loading, empty results, partial data and transport failures. An error panel shows every affected field and one correlation ID. A feature using `errorPolicy: 'all'` must handle both data and errors.
+
+The planned Express order is correlation context, origin and preflight policy, transport limits and authentication, JSON parsing, then Apollo execution. Handle allowed preflight requests before requiring a bearer token. Reject malformed or oversized requests before resolvers run. Put safe error handling last.
 
 Layers inside the BFF, each with one job:
 
@@ -221,8 +199,8 @@ GraphQL schema → Resolver → Domain service → API client → Zod validation
 | 1 | Browser → Nginx | Everything the user controls: body, headers, token | Treat all of it as hostile input. Limit size and rate here. |
 | 2 | Nginx → gateway | Proxied request | The gateway authenticates. Nothing behind it accepts an unauthenticated GraphQL request. |
 | 3 | Gateway → BFF | Request plus an allowlist of headers | The BFF verifies the token again and does not trust identity headers added upstream. A network position is not proof of identity. |
-| 4 | BFF → identity provider | Client ID and client secret | The secret exists only in the BFF's server-side environment. |
-| 5 | BFF → downstream API | Application token, safe tracing headers | The user token is never forwarded. The response is validated before use. |
+| 4 | BFF → identity provider | Client ID and client secret | Only the server handles the client credential. No browser bundle or trace contains it. |
+| 5 | BFF → downstream gateway → API | API-specific application token and permitted metadata | Each recipient checks the grant. The BFF validates the response before use. |
 | 6 | Source → frontend bundle | Anything Vite includes | Public. Every `VITE_` value is readable by anyone who opens the site. |
 | 7 | Working folder → public repository | Every file, commit message and line of history | Public from the first commit. Nothing real, ever. |
 
@@ -230,29 +208,68 @@ GraphQL schema → Resolver → Domain service → API client → Zod validation
 
 ## 6. Authentication design
 
-### Hop A: adviser → gateway → BFF
+The adviser signs in to the portal. The portal presents a delegated access token to the BFF. The BFF separately authenticates as an application to read or update fictional services. Signing in cannot grant access to every learner record.
 
-- **Flow:** authorisation code with PKCE, the standard flow for a browser application. The identity provider's sign-in page offers a list of synthetic advisers to pick from. There are no passwords anywhere in the lab.
-- **User access token:** short-lived signed JWT, audience `learning-bff`, issuer `http://localhost:8080/identity`, scopes such as `portal.read` and `portal.write`.
-- **Storage:** in memory only. Not `localStorage`, so the lab can teach why.
-- **Silent renewal:** simplified and labelled as simplified. Phase 7 explains what a production identity provider does instead.
-- **Validation happens twice:** the gateway rejects missing, expired, wrongly signed or wrong-audience tokens (401). The BFF checks the scope each operation needs (403 concept, surfaced as a GraphQL error).
-- **Discovery:** `/.well-known/openid-configuration` and a JSON Web Key Set endpoint, both real, so you can inspect them in Bruno.
+### Where each token goes
 
-### Hop B: BFF → identity provider → downstream API
+In this optional local exercise, both gateways are omitted from the diagram so you can focus on the recipients. The first exchange uses the test tenant. The second uses only the fictional issuer. MSAL handles the code exchange inside the first interaction.
 
-- **Flow:** OAuth 2.0 client credentials. The BFF authenticates as itself.
-- **One audience per API:** `learner-context-api`, `module-catalogue-api`, `study-progress-api`, `support-request-api`. A token for one is rejected by the others.
-- **Scopes:** read and write are separate (`support-request.read`, `support-request.write`).
-- **Token cache:** keyed by audience and scope; refreshed shortly before expiry; concurrent requests share one in-flight token request, so a burst of traffic does not cause a burst of token requests.
-- **The user token and the application token never mix.** The request inspector shows them side by side as redacted summaries.
+```mermaid
+sequenceDiagram
+    participant SPA as React and MSAL
+    participant Entra as Entra test tenant
+    participant BFF as Portal BFF
+    participant Lab as Fictional issuer
+    participant API as Module Catalogue
+    SPA->>Entra: Sign in with authorisation code and PKCE
+    Entra-->>SPA: ID token and delegated BFF access token
+    SPA->>BFF: Request modules with BFF access token
+    BFF->>BFF: Validate identity and learner permissions
+    opt Application grant absent or near expiry
+        BFF->>Lab: Client credentials for catalogue access
+        Lab-->>BFF: Application access token for catalogue
+    end
+    BFF->>API: Read modules with application token
+    API-->>BFF: Synthetic module list
+    BFF-->>SPA: Selected GraphQL fields
+```
 
-### Keys and secrets
+### Two ways to learn sign-in
 
-- **Signing keys are generated when the identity provider starts** and held in memory. No key file exists, so there is nothing key-shaped in a public repository.
-- **Client secrets come from `.env`.** `.env.example` holds obvious placeholders such as `local-dev-only-not-a-real-secret`.
-- **Demo mode:** the browser generates a throwaway signing key per session. The lab uses this to make a point: a key in a browser protects nothing, which is why the demo is labelled a simulation.
-- **For Bruno:** a development-token endpoint issues a user token for a chosen synthetic adviser, so you are not forced through a browser redirect to make a request. It exists only when learning controls are enabled.
+| Track | Browser identity | BFF and downstream identity |
+|---|---|---|
+| Default exercise | Pick an invented adviser. A fictional issuer models authorisation code with PKCE, expiry, consent and interaction. Use in-memory state. | The local gateway and BFF trust the lab issuer. The BFF gets separate local application grants. Pages simulates these steps. |
+| Optional MSAL exercise, local only | Use Microsoft Authentication Library (MSAL) with an independent Microsoft Entra ID test tenant, disposable test accounts and synthetic records. | The inbound gateway and BFF accept only the configured test issuer and BFF audience for callers. Map an allowed test identity to a fictional adviser. Downstream grants still come from the lab issuer. |
+
+Select exactly one user-token verifier at startup. Missing configuration stops the optional exercise. Never fall back from a rejected live token to simulation or a development label. The default lab, CI and Pages require no Microsoft account. Only the optional exercise contacts Microsoft. Store no tenant values, directory identities, tokens or credentials in version control.
+
+### MSAL Browser and React workshop
+
+1. Register a public SPA and a separate BFF API in the test tenant. Configure an exact local SPA redirect URI, expose delegated API scopes and grant only the exercise permissions. Practise consent, account selection and sign-out. No browser secret is needed.
+2. Initialise one `PublicClientApplication` from `@azure/msal-browser`. Supply it to `MsalProvider` from `@azure/msal-react`. Use `useMsal()` for the instance, accounts and interaction state. Use `useIsAuthenticated()` for the signed-in UI. The BFF decides access independently.
+3. Practise `loginPopup()` and `loginRedirect()` with authorisation code and PKCE. Compare an in-memory popup session with a redirect exercise using MSAL-managed session storage. Clear lab state when the account changes. Let MSAL manage renewal and cache lifetime.
+4. An Apollo Link calls `acquireTokenSilent()` with the selected account and BFF scopes. Send the returned access token only to the BFF. Treat it as opaque. The ID token describes sign-in and stays out of API headers.
+5. If MSAL raises `InteractionRequiredAuthError`, stop the operation and offer one user-initiated popup or redirect. Prevent parallel prompts. Report other failures safely. Never send an unauthenticated business request or silently replay a write after sign-in.
+
+### What the API verifies
+
+Use an established token-validation library with a configured issuer and its discovery document. Select a public key by `kid` from the trusted JWKS, support rotation and reject invalid signatures, issuers, audiences, expiry or not-before times. Restrict the optional exercise to its test tenant. The inbound gateway and BFF each verify the caller. Reject invalid credentials before GraphQL with HTTP 401.
+
+Check delegated scopes for each operation and the adviser's access to the requested learner. Deny unknown identities and unassigned records. A policy rejection before execution can return HTTP 403. A resolver denial can produce a GraphQL `FORBIDDEN` error alongside permitted data. Test both outcomes.
+
+### Application identity and retries
+
+The BFF requests a client credentials grant from the fictional issuer for one API audience and permission. The four APIs have independent audiences. The lab models permissions such as `support-request.read` and `support-request.write`. Compare this with Entra application permissions expressed as app roles and a resource's `/.default` request. A delegated `scp` claim has a different purpose. On-Behalf-Of (OBO) is a comparison exercise for cases where a downstream service must enforce user rights.
+
+- Cache grants by audience and permission. Renew before expiry and share one pending acquisition among concurrent callers. Keep the cache isolated per issuer and BFF identity.
+- Bound every outbound operation. The current REST transport uses a three-second timeout. Document the total deadline for retries, grant acquisition and discovery separately.
+- For a downstream 401, invalidate the rejected grant and reacquire once for an eligible read within its deadline. Stop on another rejection. A downstream authentication failure must not trigger an adviser login loop. Do not retry a 403.
+- Never automatically replay a mutation. For an explicit retry of the same create operation, reuse its key. Reject a changed payload with that key. For a quota response, surface `Retry-After` when available.
+- Keep fictional signing keys ephemeral. A BFF secret belongs only in a server-side environment or secret store. The local development-token route is restricted to simulation with learning controls enabled. Saved Bruno requests use placeholders or public simulation labels.
+
+### Public references for the optional workshop
+
+[MSAL React setup](https://learn.microsoft.com/en-us/entra/msal/javascript/react/getting-started) · [Browser token acquisition](https://learn.microsoft.com/en-us/entra/msal/javascript/browser/acquire-token) · [Cache choices](https://learn.microsoft.com/en-us/entra/msal/javascript/browser/caching) · [Authorisation code and PKCE](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow) · [Claims validation](https://learn.microsoft.com/en-us/entra/identity-platform/claims-validation) · [Client credentials](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-client-creds-grant-flow)
 
 ### 401, 403 and the X-Channel header
 
@@ -270,6 +287,12 @@ GraphQL schema → Resolver → Domain service → API client → Zod validation
 | `requestId` | Each hop, for the request it receives | One hop | Identifies one specific HTTP request |
 | `traceId` | Equal to `correlationId` in this lab | The whole journey | Key the learning UI uses to fetch a trace. Real systems use the W3C `traceparent` header; Phase 6 explains the difference. |
 
+### Following one failed action
+
+The client generates `X-Correlation-ID` once for a user action. Preserve it across the BFF, downstream gateway, REST handler and responses. Assign a fresh `X-Request-ID` per hop and record the attempt number on retries. Restrict IDs to a bounded safe format. The normal entry point generates a replacement if necessary. The missing-header lesson deliberately requires a valid ID and returns a safe 400 with a fresh diagnostic reference.
+
+Return the correlation ID in the response header and in each GraphQL error's `extensions`. Include it in redacted structured logs and display a copyable reference in the portal. For actions blocked in the browser, show the local reference and explain why no server log exists. A correlation ID grants no access to a trace. Authorise the reader against the synthetic session.
+
 ### Trace event
 
 ```text
@@ -278,7 +301,7 @@ stage (1 to 22), eventType, service, operation,
 safeInput, safeOutput, safeHeaders,
 status, statusCode, errorCode,
 sourceFile, sourceSymbol, explanation,
-simulated (true only in demo mode, for hops that did not really happen)
+simulated (true for each simulated step, including local identity simulations)
 ```
 
 ### How events are published and read
@@ -286,7 +309,7 @@ simulated (true only in demo mode, for hops that did not really happen)
 1. Each service builds events through one function in `request-tracing`. That function is the only way to create an event, and it redacts as it builds.
 2. Services send events to a collector over the backend network. The collector's write endpoint is not routed by Nginx, so the browser cannot post fake events.
 3. The collector keeps a bounded in-memory buffer: a fixed number of traces, a fixed size per event, and a short expiry. It cannot grow without limit.
-4. The UI reads `GET /learning/traces/{traceId}` through Nginx and the gateway.
+4. The UI reads `GET /learning/traces/{traceId}` through Nginx and the inbound gateway.
 5. Browser stages (1 to 3, 21 and 22) are recorded by an Apollo Link in the UI and merged with the server stages by `traceId`.
 
 Simplifications, each labelled in the lab:
@@ -298,7 +321,7 @@ Simplifications, each labelled in the lab:
 
 - **Headers use an allowlist.** Only named safe headers are recorded. `Authorization` is always recorded as `Bearer [REDACTED]`. Cookies are never recorded.
 - **Bodies are size-capped** and passed through a field-name denylist (`token`, `secret`, `password`, `client_secret`, and similar).
-- **Tokens appear only as summaries:** issuer, audience, scope, expiry.
+- **Token inspection** uses synthetic claim summaries only. In the optional MSAL exercise record only the outcome and timing. Exclude account details, token material, raw claims, consent responses and authorisation codes. Use synthetic JWTs for offline inspection.
 - **Tests enforce it.** A test feeds the recorder a real-looking token and fails if any part of it comes out the other side.
 
 ### The five things that are easy to confuse
@@ -309,7 +332,7 @@ Simplifications, each labelled in the lab:
 | Metrics | How much, how fast, how often? | Dashboards, alerts | `/metrics`, internal only |
 | Distributed traces | Where did time go across services? | Engineers | Explained, not implemented |
 | Audit logs | Who did what, for accountability? | Security, compliance | Explained, not implemented |
-| Learning trace events | What happened at each layer, and why does that layer exist? | You | Implemented; teaching only, never a production pattern |
+| Learning trace events | What happened at each layer, and why does that layer exist? | Learner | Planned for Phase 6, teaching only |
 
 ---
 
@@ -317,21 +340,21 @@ Simplifications, each labelled in the lab:
 
 ### What is real and what is simulated
 
-| Part | Mode 1 | Mode 2 |
+| Part | Full local lab | GitHub Pages demo |
 |---|---|---|
 | React, Apollo Client, cache | Real | Real |
 | GraphQL parsing and validation | Real (Apollo Server) | Real (same schema, executed in the service worker) |
 | Resolvers, services, mappers, Zod | Real | Real, same files |
 | Fictional API handlers and fixtures | Real, behind Express | Real, called in-process |
-| Token issue and validation | Real | Real logic, throwaway browser key |
-| Nginx, gateway, Express, network hops | Real | Simulated, flagged on every event |
+| Token issue and validation | Local signed tokens with optional MSAL user sign-in | Fictional issuer with a throwaway browser key |
+| Nginx, both gateways, Express, network hops | Real | Simulated, flagged on every event |
 | Client secret | Real server-side value | Absent. The lab explains why it cannot exist here. |
 | Logs, metrics, Bruno | Real | Shown as examples and instructions only |
 
 ### How the two modes stay in step
 
 1. **Shared code, not parallel code.** There is one resolver per operation, one schema, one set of Zod schemas and one fixture set. The demo has no copies to fall out of date.
-2. **A contract test suite.** The same list of operations and failure scenarios runs against both hosts. The test fails if the GraphQL results differ, or if the non-simulated trace stages differ in order or status.
+2. **A contract test suite.** Run the same synthetic operations and failures against both hosts using simulated sign-in. The live MSAL workshop has a separate local check. The test fails if the GraphQL results differ, or if the non-simulated trace stages differ in order or status.
 3. **A lint rule.** The shared packages may not import Node.js modules or browser globals. A violation fails the build.
 4. **One pipeline.** The workflow that publishes Pages runs the contract tests first.
 
@@ -359,7 +382,9 @@ Two areas share one application and one navigation bar.
 | `/learn/inspector` | Request inspector | Expand each HTTP exchange; see HTTP status, GraphQL errors and domain errors separately |
 | `/learn/code` | Code and file explorer | Read annotated source; jump from a trace stage to the line responsible |
 | `/learn/graphql` | GraphQL lab | Edit operations and variables against the real schema |
-| `/learn/auth` | Authentication lab | Sign in, inspect token summaries, expire a token, remove a scope, use the wrong audience |
+| `/learn/auth` | Authentication lab | Compare delegated access and app permissions, inspect synthetic tokens and diagnose audience failures |
+| `/learn/auth/msal` | MSAL workshop | Practise account selection, silent renewal, consent and interaction recovery. Live sign-in is local only |
+| `/learn/gateways` | Gateway explorer | Compare inbound and downstream decisions on the same trace, including a quota response |
 | `/learn/break` | Break the API | Pick a scenario, predict the outcome, run it, compare |
 | `/learn/debugging` | Debugging lab | The 403 exercise and the debugging method |
 | `/learn/errors` | Error lab | Each error category with a live example |
@@ -376,15 +401,15 @@ Two areas share one application and one navigation bar.
 
 ## 10. Security boundaries
 
-**Network**
+**Target Compose network**
 
 - One published port, bound to `127.0.0.1`.
-- The identity provider's administrative routes, `/metrics`, the trace collector's write endpoint and every API are unreachable from outside the Docker network.
+- The fictional issuer’s administrative routes, `/metrics`, the trace collector’s write endpoint and the REST listeners are private to the Docker network.
 - Containers run as a non-root user with memory limits.
 
 **Break the API**
 
-- A scenario is an identifier from a fixed list in `failure-scenarios`. The UI sends the identifier; each layer looks up its own fixed behaviour for it.
+- Use simulated identities and synthetic services for failures. Disable fault injection during live sign-in. A scenario is an identifier from a fixed list in `failure-scenarios`. The UI sends the identifier; each layer looks up its own fixed behaviour for it.
 - No scenario accepts a URL, a file path, a command, a script or a duration. Delays are constants.
 - An unknown identifier is rejected. The whole mechanism is off unless learning controls are enabled in the Compose file.
 - Scenarios apply to the single request that carries them. There is no global "broken" switch to forget about.
@@ -394,14 +419,14 @@ Two areas share one application and one navigation bar.
 - Body-size limit and rate limit at Nginx. GraphQL depth limit at the BFF.
 - CORS is an allowlist of one origin.
 - Errors returned to the browser follow one safe shape: `code`, `message`, `category`, `service`, `requestId`, `correlationId`, `retryable`, `safeDetails`. No stack traces, no raw downstream bodies.
-- Unsafe mutations are never retried automatically. `createSupportRequest` requires an `Idempotency-Key`.
+- Unsafe mutations are never retried automatically. `createSupportRequest` requires an `idempotencyKey` argument. The BFF sends its value in the REST `Idempotency-Key` header.
 
 **Repository and pipeline**
 
 - `.gitignore` excludes `.env`; `.env.example` holds placeholders only.
-- Secret scanning and push protection are switched on; a pre-commit scan is documented.
+- Verify secret scanning and push protection where available. Document a pre-commit scan.
 - Workflows declare the minimum permissions and pin third-party actions to a commit.
-- The main branch is protected and requires the checks to pass.
+- Verify main branch protection and required checks during Phase 16.
 
 **Taught but not implemented** (they only matter on a real server): firewalls, SSH hardening, log rotation, backups, certificate renewal.
 
@@ -409,35 +434,19 @@ Two areas share one application and one navigation bar.
 
 ## 11. Implementation roadmap
 
-Because you are not taking part in the build, the "tasks for you" in each phase move into the lab as exercises you do afterwards. One thing is deliberately left unbuilt for you: the Study Progress integration.
-
-| Phase | Delivers | Checked by |
-|---|---|---|
-| 2 | Workspaces, strict TypeScript, linting, formatting, test runner, `.gitattributes` | Lint, type-check and an empty test run pass |
-| 3 | `fixtures`, `validation`, `fictional-api-core`, the four API apps | Handler tests; requests with Bruno |
-| 4 | `bff-core`, `demo-bff`, token service with cache | Resolver, service, mapper and client tests |
-| 5 | Portal screens, Apollo Client, loading, empty and error states | Component tests |
-| 6 | `request-tracing`, collector, timeline, inspector | Redaction tests; a full 22-stage trace on screen |
-| 7 | `identity-core`, identity provider, gateway checks, authentication lab | Token tests for expiry, audience and scope |
-| 8 | `failure-scenarios`, error model, Break the API | One test per scenario |
-| 9 | Bruno collection, environments, exercises | Bruno command-line run |
-| 10 | Source manifest, code explorer, architecture explorer | Test that only manifest files are embedded |
-| 11 | Quizzes, flashcards, spaced repetition, progress | Scheduling tests |
-| 12 | Integration tests and the contract suite across both modes | The suite itself |
-| 13 | Structured logs, health, readiness, metrics, graceful shutdown | Endpoint tests |
-| 14 | Dockerfiles, Compose, Nginx, Windows guidance | Clean clone, three commands, lab opens |
-| 15 | Demo build, service worker, Pages workflow | Published site, refresh on `/learn` works |
-| 16 | Security review against section 10 | Checklist with evidence per item |
-| 17 | **Your exercise:** integrate the Study Progress API | Reference solution on a separate branch |
-| 18 | Final documentation and revision plan | — |
+The [18-phase learning roadmap](learning-roadmap.md) defines the build sequence, practice tasks and evidence for each phase. Use the [implementation checklist](implementation-checklist.md) to track what has actually run. First follow a request through the current BFF. Then add the portal, tracing, identity and controlled failures. Keep the Study Progress integration for Phase 17.
 
 ---
 
 ## 12. Initial learning checklist
 
-Before Phase 2, you should be able to answer these without looking. They are the questions the first quizzes will ask.
+Use these questions to check understanding after the corresponding exercise.
 
-- [ ] Why does the browser never call a downstream REST API directly?
+- [ ] Why does the portal use GraphQL for business calls even though Bruno can reach the local REST hosts?
+- [ ] When should the MSAL exercise pause before sending a GraphQL request?
+- [ ] Which gateway rejected the request, and what evidence tells you?
+- [ ] Why can an adviser have a valid scope and still lack permission for one learner?
+- [ ] How do you distinguish a cached Apollo result from a cached BFF application token?
 - [ ] What is the difference between the user's access token and the BFF's application token? Who is each one issued to, and who is it meant for?
 - [ ] Why can a client secret not live in a React application, whatever the build tool?
 - [ ] Why does the BFF verify the user token again when the gateway already did?
@@ -450,9 +459,9 @@ Before Phase 2, you should be able to answer these without looking. They are the
 
 ---
 
-## Decisions confirmed on 1 December 2026
+## Original decisions retained from 1 December 2026
 
 1. **Repository name `api-learning-lab`.**
 2. **Four API containers instead of six.**
-3. **Authorisation code with PKCE for sign-in**, with a development-token endpoint for Bruno. The simpler alternative is the development-token endpoint only, which teaches less about real sign-in.
+3. **Authorisation code with PKCE for sign-in** and a local simulation endpoint for Bruno.
 4. **Study Progress left unintegrated** as your exercise, with the reference solution on a separate branch.
