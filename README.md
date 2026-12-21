@@ -27,14 +27,14 @@ There is nothing to open in a browser yet. What exists can be type-checked and t
 
 ## Run the checks
 
-You need Node.js 22 or newer and Git. In PowerShell, from the repository folder:
+You need Node.js 24.24.0 (see `.nvmrc`) and Git. In PowerShell, from the repository folder:
 
 ```powershell
-npm install
+npm ci
 npm run check
 ```
 
-`npm run check` runs the strict type-check and then the tests. Expect 58 passing tests.
+`npm run check` runs ESLint, Prettier, strict type-checks and the tests. Expect 58 passing tests.
 
 ## Layout
 

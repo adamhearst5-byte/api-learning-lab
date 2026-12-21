@@ -152,13 +152,10 @@ export function createApi(definition: ApiDefinition, deps: ApiDependencies): Fic
     const matches = definition.routes
       .map((route) => ({ route, params: matchPath(route.pattern, path) }))
       .filter(
-        (match): match is { route: Route; params: Record<string, string> } =>
-          match.params !== null,
+        (match): match is { route: Route; params: Record<string, string> } => match.params !== null,
       );
     if (matches.length === 0) {
-      return withRequestId(
-        errorResponse(404, 'route_not_found', 'No such resource.', requestId),
-      );
+      return withRequestId(errorResponse(404, 'route_not_found', 'No such resource.', requestId));
     }
 
     // 5. Does the path support this method?

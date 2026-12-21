@@ -5,7 +5,7 @@
   "description": "A fictional Study Support Portal for learning API integration. Education only.",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13.0"
   },
   "workspaces": [
     "packages/*",
@@ -14,11 +14,18 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
     "test": "node --import tsx --test \"packages/*/test/*.test.ts\"",
-    "check": "npm run typecheck && npm test"
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write \"**/*.{ts,js}\" \"**/package.json\" \".github/workflows/*.yml\"",
+    "format:check": "prettier --check \"**/*.{ts,js}\" \"**/package.json\" \".github/workflows/*.yml\""
   },
   "devDependencies": {
-    "@types/node": "26.6.3",
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.5",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
     "tsx": "4.23.12",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0"
   }
 }

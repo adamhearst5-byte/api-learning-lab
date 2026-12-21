@@ -28,9 +28,7 @@ import { z } from 'zod';
 // means a path such as /learners/../../etc is rejected before any lookup.
 
 export const learnerIdSchema = z.string().regex(/^learner-\d{3}$/, 'Expected learner-NNN');
-export const adviserIdSchema = z
-  .string()
-  .regex(/^adviser-[a-z0-9]{3,20}$/, 'Expected adviser-xxx');
+export const adviserIdSchema = z.string().regex(/^adviser-[a-z0-9]{3,20}$/, 'Expected adviser-xxx');
 export const moduleIdSchema = z
   .string()
   .regex(/^module-[a-z]{2,6}-\d{3}$/, 'Expected module-xx-NNN');
