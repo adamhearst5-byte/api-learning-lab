@@ -4,11 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { Tutor } from '../src/tutor/Tutor';
 import { library, offline, privateText, unavailable, type Question } from '../src/tutor/knowledge';
 import { createTutor, supported } from '../tutor/answer';
-import { host } from '../tutor/worker';
 const q: Question = { question: 'What is a correlation ID?', page: '/learn', previous: [] };
 const env = {
   ANTHROPIC_API_KEY: 'fictional-test-only',
-  LAB_PASSWORD: 'fictional-password-for-testing',
 };
 const origin = 'https://lab.example';
 const req = (body: unknown = q, site = origin) =>
@@ -107,16 +105,6 @@ it('bounds request volume and does not echo upstream error content', async () =>
     expect(await r.text()).not.toContain('sensitive');
   }
   expect((await handle(req(), env)).status).toBe(429);
-});
-it('keeps the hosted lab and tutor locked when unconfigured or unauthenticated', async () => {
-  const worker = host('TEST PAGE');
-  expect((await worker.fetch(new Request(origin), {})).status).toBe(503);
-  expect((await worker.fetch(new Request(origin), env)).status).toBe(401);
-  expect((await worker.fetch(req(), env)).status).toBe(401);
-  const request = new Request(origin, {
-    headers: { authorization: 'Basic ' + btoa('student:' + env.LAB_PASSWORD) },
-  });
-  expect(await (await worker.fetch(request, env)).text()).toBe('TEST PAGE');
 });
 it('keeps the session in memory, requires opt-in, clears conversations and falls back locally', async () => {
   HTMLDialogElement.prototype.showModal ??= function () {

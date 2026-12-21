@@ -4,11 +4,11 @@ Open **Ask tutor** on any screen, or select **Explain stage** in the trace. [See
 
 ## Use the browser edition
 
-1. [Download API-Lab-Browser.zip](https://github.com/adamhearst5-byte/api-learning-lab/raw/refs/heads/feature/lab-assistant/docs/API-Lab-Browser.zip) and extract it to an approved folder. Open **index.html** in an up-to-date browser. Keep the file in one place. No command prompt or installation is required.
+1. [Open the live lab](https://adamhearst5-byte.github.io/api-learning-lab/) in your browser. For offline use, [download API-Lab-Browser.zip](https://github.com/adamhearst5-byte/api-learning-lab/raw/refs/heads/main/docs/API-Lab-Browser.zip) and extract it to an approved folder. Open **index.html** in an up-to-date browser. Keep the file in one place. No command prompt or installation is required.
 2. Look for **Browser simulation** above the dashboard. Choose **Start lesson** and predict what the server would return. Select **Run request** and look for `Example Learner One` inside `data`.
 3. Select **View trace** and inspect stage 15. This is where the simulated call reaches a REST handler. Close the dialog and expand **Read the code**. Try the challenge to record your progress.
 4. Select **All 18 phases** and open an exercise. Tick a phase when you can explain the evidence yourself. The score on the dashboard covers the six guided lessons. **Practice** revisits missed questions.
-5. To explore the code alongside the app, [download the source ZIP](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/feature/lab-assistant.zip), extract it and open the folder in your IDE. Find the path printed on each phase card. Phase 2 has an offline source viewer if you cannot install an editor.
+5. To explore the code alongside the app, [download the source ZIP](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/main.zip), extract it and open the folder in your IDE. Find the path printed on each phase card. Phase 2 has an offline source viewer if you cannot install an editor.
 6. Select **How to use → Print / Save PDF** for two A4 sheets, or use [the supplied PDF](API-Lab-Guide.pdf). Share the ZIP and guide together. Each person opens their own copy.
 
 **Who are the learners?** You are practising with a fictional support portal. Its learner records are sample data. The two advisers let you compare different permissions. They have no passwords or connection to your workplace. In the sandbox choose the read-only adviser and try learner-002. Compare the result with the same record under the other role.
@@ -29,11 +29,11 @@ Install [Node.js](https://nodejs.org/) with npm. Use the version in [.nvmrc](../
 
 Choose **one** way to get the project.
 
-- **ZIP** — Extract the ZIP you received, or open the [course branch on GitHub](https://github.com/adamhearst5-byte/api-learning-lab/tree/feature/lab-assistant) and choose **Code → Download ZIP**. Extract it. Open the folder containing `package-lock.json`. On Windows, right-click a blank area in that folder and choose **Open in Terminal**.
+- **ZIP** — Extract the ZIP you received, or open the [course branch on GitHub](https://github.com/adamhearst5-byte/api-learning-lab/tree/main) and choose **Code → Download ZIP**. Extract it. Open the folder containing `package-lock.json`. On Windows, right-click a blank area in that folder and choose **Open in Terminal**.
 - **Git** — If you have Git installed, open PowerShell or a terminal in the parent folder and run these two commands.
 
 ```sh
-git clone -b feature/lab-assistant https://github.com/adamhearst5-byte/api-learning-lab.git
+git clone -b main https://github.com/adamhearst5-byte/api-learning-lab.git
 cd api-learning-lab
 ```
 
@@ -41,6 +41,7 @@ From the project folder, run these commands one at a time.
 
 ```sh
 npm ci
+# Create .env from .env.example if it does not exist. Keep any existing .env.
 npm run dev
 ```
 

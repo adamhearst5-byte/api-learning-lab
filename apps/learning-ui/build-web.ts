@@ -1,4 +1,5 @@
 // Produce one self-contained page. No service worker or local HTTP listener is required.
+import { checkPublicPage } from './tutor/check-public';
 import { build } from 'vite';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -57,6 +58,7 @@ const html = `<!doctype html>
 <body style="margin:0"><div id="root"><p>Opening API Lab… Use an approved modern browser with JavaScript enabled. If this file is blocked, ask your IT team about an approved static host.</p></div>
 <template id="dependency-licences">${notices}</template>
 <script>${js}</script></body></html>`;
+checkPublicPage(html);
 const out = resolve(root, 'dist/browser');
 await mkdir(out, { recursive: true });
 await writeFile(resolve(out, 'index.html'), html);

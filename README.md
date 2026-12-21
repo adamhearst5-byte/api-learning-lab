@@ -1,8 +1,12 @@
 # API Learning Lab · Personal tutor
 
+[**Open API Learning Lab**](https://adamhearst5-byte.github.io/api-learning-lab/) · [How to use it](https://adamhearst5-byte.github.io/api-learning-lab/#/learn/guide) · [All 18 phases](https://adamhearst5-byte.github.io/api-learning-lab/#/learn/workshops)
+
+The public site runs the exercises and Lab notes in your browser. Visitors cannot spend your Claude credits. For Claude, start your local lab and select **Ask tutor → Local lab notes → Open in my local lab**. Then open the tutor and tick **Ask Claude** in the new tab.
+
 **This branch includes the Phase 17 worked solution.** [Inspect the solution](docs/study-progress-solution.md) or [go back to the starter](https://github.com/adamhearst5-byte/api-learning-lab/tree/phase-7a-adviser-identity). The reference portal shows study progress for the selected fictional learner.
 
-[**Download the browser edition**](https://github.com/adamhearst5-byte/api-learning-lab/raw/refs/heads/feature/lab-assistant/docs/API-Lab-Browser.zip) · [Start here](docs/start-here.md) · [Printable guide](docs/API-Lab-Guide.pdf) · [Source ZIP for your IDE](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/feature/lab-assistant.zip)
+[**Download the browser edition**](https://github.com/adamhearst5-byte/api-learning-lab/raw/refs/heads/main/docs/API-Lab-Browser.zip) · [Start here](docs/start-here.md) · [Printable guide](docs/API-Lab-Guide.pdf) · [Source ZIP for your IDE](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/main.zip)
 
 Extract the browser ZIP and open **index.html** in an approved modern browser. The whole course runs in one tab, with no Docker, Node.js, terminal, account or administrator access required. Use invented data only.
 
@@ -27,10 +31,11 @@ In browser mode, actual GraphQL parsing, resolvers and fictional REST handlers r
 
 The following instructions are for the **optional Node edition** with actual loopback HTTP ports. You can complete the browser course without running these commands.
 
-Install Node.js 24.24.0 with npm. Extract the [course ZIP](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/feature/lab-assistant.zip) or check out the course branch. In the folder containing `package-lock.json`, run these commands one at a time.
+Install Node.js 24.24.0 with npm. Extract the [course ZIP](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/main.zip) or check out the course branch. In the folder containing `package-lock.json`, run these commands one at a time.
 
 ```sh
 npm ci
+# Create .env from .env.example if it does not exist. Keep any existing .env.
 npm run dev
 ```
 
