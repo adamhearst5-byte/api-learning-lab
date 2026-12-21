@@ -15,13 +15,29 @@ import {
   type Dependencies,
 } from '@lab/bff-core';
 
+// Synthetic assignments belong to the local host. The missing-record lesson
+// keeps an explicitly assigned but absent learner-999 on both caseloads.
 const advisers = new Map([
-  ['Bearer demo-adviser', ['portal.read', 'portal.write']],
-  ['Bearer demo-reader', ['portal.read']],
+  [
+    'Bearer demo-adviser',
+    {
+      adviserId: 'adviser-example',
+      scopes: ['portal.read', 'portal.write'],
+      assignedLearners: ['learner-001', 'learner-002', 'learner-003', 'learner-999'],
+    },
+  ],
+  [
+    'Bearer demo-reader',
+    {
+      adviserId: 'adviser-second',
+      scopes: ['portal.read'],
+      assignedLearners: ['learner-001', 'learner-003', 'learner-999'],
+    },
+  ],
 ]);
 
-function owner(session: string | undefined, scopes: string[]) {
-  if (isId(session)) return (scopes.includes('portal.write') ? 'adviser:' : 'reader:') + session;
+function owner(session: string | undefined, adviserId: string) {
+  if (isId(session)) return adviserId + ':' + session;
 }
 export async function createLocalBff(deps: Dependencies, traces = new TraceCollector()) {
   // Apollo's formatError runs for validation errors as well as resolver errors.
@@ -116,12 +132,12 @@ export async function createLocalBff(deps: Dependencies, traces = new TraceColle
   app.disable('x-powered-by');
   app.get('/learning/traces/:id', (req, res) => {
     res.set('cache-control', 'no-store');
-    const scopes = advisers.get(req.get('authorization') ?? '');
-    if (!scopes) {
+    const adviser = advisers.get(req.get('authorization') ?? '');
+    if (!adviser) {
       res.status(401).end();
       return;
     }
-    const key = owner(req.get('x-lab-session'), scopes);
+    const key = owner(req.get('x-lab-session'), adviser.adviserId);
     const trace = key && isId(req.params.id) && traces.read(key, req.params.id);
     if (!trace) {
       res.status(404).end();
@@ -140,10 +156,10 @@ export async function createLocalBff(deps: Dependencies, traces = new TraceColle
       metadata.run({ correlationId, requestId }, next);
     },
     (req, res, next) => {
-      const scopes = advisers.get(req.get('authorization') ?? '');
+      const adviser = advisers.get(req.get('authorization') ?? '');
       res.set('cache-control', 'no-store');
 
-      if (!scopes) {
+      if (!adviser) {
         res
           .set('www-authenticate', 'Bearer')
           .status(401)
@@ -157,7 +173,7 @@ export async function createLocalBff(deps: Dependencies, traces = new TraceColle
           });
         return;
       }
-      const key = owner(req.get('x-lab-session'), scopes);
+      const key = owner(req.get('x-lab-session'), adviser.adviserId);
       const ids = metadata.getStore()!;
       const trace = key ? traces.start(key, ids.correlationId, ids.requestId) : undefined;
       if (trace) {
@@ -167,15 +183,14 @@ export async function createLocalBff(deps: Dependencies, traces = new TraceColle
           path: req.path,
           headers: { authorization: req.get('authorization'), 'x-channel': req.get('x-channel') },
         });
-        trace(5, { decision: scopes.includes('portal.write') ? 'adviser' : 'reader' });
+        trace(5, { decision: adviser.scopes.includes('portal.write') ? 'adviser' : 'reader' });
         res.once('finish', () =>
           trace(20, { statusCode: res.statusCode, durationMs: Date.now() - start }),
         );
       }
       res.locals.caller = {
         trace,
-        adviserId: scopes.includes('portal.write') ? 'adviser-example' : 'adviser-second',
-        scopes,
+        ...adviser,
         correlationId: metadata.getStore()?.correlationId,
         channel: req.get('x-channel'),
       };

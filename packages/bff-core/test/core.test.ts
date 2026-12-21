@@ -46,6 +46,7 @@ function context(send: Transport) {
     { send, getToken: async () => 'demo-modules', newId: () => 'second-hop' },
     {
       adviserId: 'adviser-example',
+      assignedLearners: ['learner-001'],
       scopes: ['portal.read', 'portal.write'],
       correlationId: 'action-1',
       channel: 'LEARNING_PORTAL',
@@ -176,7 +177,12 @@ it('refreshes a rejected read grant once within the same deadline and changes ho
         return { status: 401, body: null };
       },
     },
-    { adviserId: 'adviser-example', scopes: ['portal.read'], correlationId: 'action' },
+    {
+      adviserId: 'adviser-example',
+      assignedLearners: ['learner-001'],
+      scopes: ['portal.read'],
+      correlationId: 'action',
+    },
   );
   await assert.rejects(
     resolvers.Query.studyModules(null, args, ctx),
@@ -200,4 +206,26 @@ it('does not replay a write after 401 or a read after 403', async () => {
   );
   await assert.rejects(resolvers.Query.studyModules(null, args, ctx), errorCode('FORBIDDEN'));
   assert.deepEqual(methods, ['POST', 'GET']);
+});
+
+it('checks the current learner assignment on an owned session before reading or closing it', async () => {
+  const methods: string[] = [];
+  const ctx = context(async (_, request) => {
+    methods.push(request.method);
+    return {
+      status: 200,
+      body: {
+        session_id: 'session-demo-001',
+        adviser_id: 'adviser-example',
+        learner_id: 'learner-002',
+        status: 'open',
+        opened_at: '2026-01-15T09:30:00.000Z',
+        closed_at: null,
+      },
+    };
+  });
+  const session = { sessionId: 'session-demo-001' };
+  await assert.rejects(resolvers.Query.session(null, session, ctx), errorCode('FORBIDDEN'));
+  await assert.rejects(resolvers.Mutation.closeSession(null, session, ctx), errorCode('FORBIDDEN'));
+  assert.deepEqual(methods, ['GET', 'GET']);
 });

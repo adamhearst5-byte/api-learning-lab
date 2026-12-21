@@ -52,9 +52,27 @@ function forLearner<T extends { learner_id: string }>(id: string, row: T): T {
 
 export function createServices(deps: Dependencies, caller: Caller) {
   const client = createClient(deps, caller);
+  function requireAssignment(learner: string) {
+    const allowed = caller.assignedLearners.includes(learner);
+    caller.trace?.(9, {
+      check: 'assignment',
+      decision: allowed ? 'allowed' : 'denied',
+      errorCode: allowed ? undefined : 'FORBIDDEN',
+    });
+    if (!allowed) throw new LabError('FORBIDDEN');
+  }
   function mapSession(row: SessionContextTransport, id?: string) {
     if (id && row.session_id !== id) throw new LabError('INVALID_RESPONSE');
-    if (row.adviser_id !== caller.adviserId) throw new LabError('FORBIDDEN');
+    // A session lookup only supplies a session ID. Check the returned owner
+    // and current assignment before exposing the row or issuing a close.
+    const owned = row.adviser_id === caller.adviserId;
+    caller.trace?.(9, {
+      check: 'session owner',
+      decision: owned ? 'allowed' : 'denied',
+      errorCode: owned ? undefined : 'FORBIDDEN',
+    });
+    if (!owned) throw new LabError('FORBIDDEN');
+    requireAssignment(row.learner_id);
     return {
       sessionId: row.session_id,
       learnerId: row.learner_id,
@@ -65,6 +83,7 @@ export function createServices(deps: Dependencies, caller: Caller) {
     };
   }
   async function ticket(learner: string, id: string) {
+    requireAssignment(learner);
     const row = await client.ticket(id);
     if (row.request_id !== id) throw new LabError('INVALID_RESPONSE');
     if (row.learner_id !== learner) throw new LabError('NOT_FOUND');
@@ -72,6 +91,7 @@ export function createServices(deps: Dependencies, caller: Caller) {
   }
   return {
     async openSession(learner: string) {
+      requireAssignment(learner);
       const row = await client.openSession({ learner_id: learner, adviser_id: caller.adviserId });
       return mapSession(forLearner(learner, row));
     },
@@ -109,17 +129,21 @@ export function createServices(deps: Dependencies, caller: Caller) {
       return mapSupport(forLearner(learner, result));
     },
     async profile(id: string) {
+      requireAssignment(id);
       return mapProfile(forLearner(id, await client.profile(id)));
     },
     async modules(id: string) {
+      requireAssignment(id);
       return forLearner(id, await client.modules(id)).items.map(mapModule);
     },
     async support(id: string) {
+      requireAssignment(id);
       return forLearner(id, await client.support(id)).items.map((row) =>
         mapSupport(forLearner(id, row)),
       );
     },
     async create(body: CreateSupportRequestBody, key: string) {
+      requireAssignment(body.learner_id);
       const result = await client.create(body, key);
       if (result.opened_by !== caller.adviserId) throw new LabError('INVALID_RESPONSE');
       return mapSupport(forLearner(body.learner_id, result));

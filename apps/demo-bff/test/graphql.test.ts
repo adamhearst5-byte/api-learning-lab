@@ -426,3 +426,52 @@ it('preserves each read attempt and records rate limiting before REST', async (t
     false,
   );
 });
+
+it('checks learner assignments per field and preserves the permitted sibling', async (t) => {
+  const run = await traced(t, 'gateway');
+  const query =
+    '{ learnerProfile(learnerId:"learner-001"){displayName} studyModules(learnerId:"learner-002"){credits} }';
+  const { res, result, events } = await run(query, 'LEARNING_PORTAL', 'reader');
+  assert.equal(res.status, 200);
+  assert.equal(result.data?.learnerProfile?.displayName, 'Example Learner One');
+  assert.equal(result.data?.studyModules, null);
+  assert.equal(result.errors?.[0]?.extensions.code, 'FORBIDDEN');
+  const modules = events.filter((e) => e.operation === 'studyModules');
+  assert.deepEqual(
+    modules.filter((e) => e.stage === 9).map((e) => [e.safeInput.check, e.safeOutput.decision]),
+    [
+      ['scope', 'allowed'],
+      ['assignment', 'denied'],
+    ],
+  );
+  assert.equal(
+    modules.some((e) => e.stage >= 10 && e.stage <= 17),
+    false,
+  );
+  assert.equal(events.filter((e) => e.stage === 15).length, 1);
+  assert.doesNotMatch(JSON.stringify(events), /learner-00[12]|adviser-second/);
+  assert.equal((await run(query)).result.errors, undefined);
+});
+
+it('denies unassigned reads and writes before any REST call even with both portal scopes', async (t) => {
+  let calls = 0;
+  const run = await launch(t, async () => {
+    calls++;
+    throw new Error('Unexpected request');
+  });
+  const ids = 'learnerId:"learner-004", requestId:"request-demo-001"';
+  for (const query of [
+    '{learnerProfile(learnerId:"learner-004"){learnerId} studyModules(learnerId:"learner-004"){credits} supportRequests(learnerId:"learner-004"){summary}}',
+    '{notifications(' + ids + '){kind}}',
+    'mutation { openSession(learnerId:"learner-004"){status} }',
+    write.replace('learner-001', 'learner-004'),
+    'mutation { updateSupportRequest(' + ids + ',input:{summary:"Changed"}){summary} }',
+    'mutation { escalateSupportRequest(' + ids + ',reason:"Example"){priority} }',
+    'mutation { closeSupportRequest(' + ids + ',resolution:"Example"){status} }',
+  ]) {
+    const { body } = await run(query);
+    assert.ok(body.errors?.length);
+    assert.ok(body.errors.every((e) => e.extensions.code === 'FORBIDDEN'));
+  }
+  assert.equal(calls, 0);
+});

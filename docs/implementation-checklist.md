@@ -67,9 +67,10 @@ Study Progress remains available through REST only for the Phase 17 exercise.
 - [x] Verify trace access by account and session, event redaction, expiry, eviction and size limits
 - [x] Verify desktop and mobile navigation and compare REST errors with GraphQL errors and HTTP status
 
-## Phases 7 and 8 — planned identity and debugging exercises
+## Phases 7 and 8 — identity and debugging exercises
 
-- [ ] **7A** Run the account-free PKCE simulation. Test the inbound gateway, BFF signature and claims verification, scope checks and learner access
+- [x] **7A** [Compare scope and learner assignment decisions](../README.md#try-the-first-phase-7a-permissions-exercise) with local labels. Verify partial results and prevent unassigned writes
+- [ ] **7A** Run the account-free PKCE simulation. Test the inbound gateway, BFF signature and claims verification with signed adviser tokens
 - [ ] **7B** Test application grants through the downstream gateway, including key rotation, expiry, wrong audience and parallel acquisition
 - [ ] **7C** In the optional local MSAL workshop, verify account selection, silent acquisition, interaction recovery and sign-out with an isolated test identity. Keep this separate from CI
 - [ ] **8** Cover each [debugging scenario](learning-roadmap.md#debugging-practice) with a deterministic test and a learner-facing exercise

@@ -37,7 +37,7 @@ npm ci
 npm run check
 ```
 
-`npm run check` generates typed GraphQL operations, runs ESLint, Prettier and strict TypeScript checks, executes 95 backend tests and 9 UI tests, then builds the portal. Run `npm run codegen` after changing the schema or the operations during development.
+`npm run check` generates typed GraphQL operations, runs ESLint, Prettier and strict TypeScript checks, executes 98 backend tests and 9 UI tests, then builds the portal. Run `npm run codegen` after changing the schema or the operations during development.
 
 ## Start the lab
 
@@ -50,6 +50,14 @@ From the repository root, run `npm run dev` after installation. Open [the local 
 5. Press Ctrl+C to stop the lab. Restart to reset the in-memory records.
 
 For the API exercises without Vite, run `npm run dev:backend`. See [Follow a module request through the BFF](docs/first-graphql-request.md) for Bruno and PowerShell examples.
+
+## Try the first Phase 7A permissions exercise
+
+Use **Example Adviser** to view `learner-002`. Switch to **Read-only adviser** and select the same learner again. In **API activity**, choose **First failure**. Stage 9 shows a successful scope check followed by a denied assignment. Open **HTTP inspector** and count the REST calls. The BFF can reject this request before it needs an application grant.
+
+Compare [the Bruno example](bruno/local-graphql/06-unassigned-learner.bru), which queries two learners at once. The same caller can read `learner-001`. The permitted result survives alongside the denied field. Both advisers retain a synthetic assignment for the absent `learner-999` so the missing-record exercise still reaches REST.
+
+The [local host](apps/demo-bff/src/server.ts) supplies the fictional assignments. The [domain services](packages/bff-core/src/services.ts) enforce them. Signed adviser tokens and the MSAL workshop are still planned.
 
 ## Compare the two request paths
 

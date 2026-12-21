@@ -94,6 +94,7 @@ function authorise({ caller, deps }: Context, scope: string, operation: string) 
   caller.trace?.(9, {
     operation,
     scope,
+    check: 'scope',
     decision: allowed ? 'allowed' : 'denied',
     errorCode: allowed ? undefined : 'FORBIDDEN',
   });

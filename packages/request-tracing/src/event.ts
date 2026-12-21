@@ -51,6 +51,7 @@ export interface Details {
   method?: string;
   path?: string;
   headers?: Record<string, string | undefined>;
+  check?: 'scope' | 'assignment' | 'session owner';
   scope?: string;
   durationMs?: number;
   decision?: string;
@@ -99,6 +100,7 @@ export function event(
       method: allowed(d.method, ['GET', 'POST', 'PATCH']),
       path: route(d.path),
       scope: allowed(d.scope, scopes),
+      check: allowed(d.check, ['scope', 'assignment', 'session owner']),
       fields: count(d.inputCount),
     },
     safeOutput: {

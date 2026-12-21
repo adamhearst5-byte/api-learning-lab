@@ -80,7 +80,7 @@ export const stages = [
     'Portal permission',
     core,
     'authorise',
-    'The resolver checks the required portal scope before validating input and calling a service.',
+    'Check the operation scope and the learner assignment separately. A session lookup also checks the returned owner. Compare the decisions for each field.',
   ),
   step(
     'BFF',

@@ -45,6 +45,7 @@ export interface Dependencies {
 export interface Caller {
   trace?: RecordStep;
   adviserId: string;
+  assignedLearners: readonly string[];
   scopes: readonly string[];
   channel?: string;
   correlationId: string;
