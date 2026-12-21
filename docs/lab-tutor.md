@@ -22,6 +22,15 @@ Try asking these questions.
 
 **Keep your Anthropic key private.** Never paste it into a question, the browser login prompt, a GitHub file, an issue or a build setting. Use only fictional data. Follow your organisation’s rules on third-party AI services, hosting and external requests. Claude API use is billed to the account behind the key. Consider setting a low usage limit before enabling it.
 
+## Learning with your private tutor
+
+Open the private Worker in your browser and sign in through Cloudflare. Only the email selected for this lab can use it. Open **Ask the lab tutor**, turn on **Ask Claude** and try **Check connection**. This checks model access without generating a message. It cannot confirm your credit balance. The public Pages site stays offline for chat.
+
+- Ask “What’s a correlation ID?” and expand the lab source under the reply. Follow up with “Can you give me an example?”.
+- For a broader question, tick **Search official docs for my next question** and ask “How does PKCE work in MSAL?”. The option resets after one question. A **Claude + official docs** reply includes links from the search and separate related lab material. Check the original docs to see which examples apply beyond the lab.
+- Search uses Anthropic’s [web search tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool) with a maximum of one search, restricted to approved technical documentation sites. The request includes the question and matching topic titles. It omits previous messages, code and trace details. Search, input and output tokens can incur charges. Only ask fictional questions. Your Anthropic organisation needs web search enabled.
+- **Lab notes** means local search supplied the answer. If Claude fails, check the message, try **Check connection** or sign in again. The server never returns provider error text or your key.
+
 ## Using Claude from your own computer
 
 Start your existing local lab. On the public site choose **Ask tutor → Local lab notes · How to enable Claude → Open in my local lab**. The link opens the matching screen at `127.0.0.1:5173` on the visitor’s own machine. It never points at another person’s PC. In the new tab choose **Ask tutor → Ask Claude**. The tabs have separate progress and chats. A refused connection usually means the local lab is stopped. Do not share your local session or forward its ports. Anyone able to use your running local server could use the key.
@@ -56,11 +65,11 @@ Run `npm run dev:tutor` and open [the loopback lab](http://127.0.0.1:5173/). If 
 
 ## What the tutor can see
 
-- The [knowledge index](../apps/learning-ui/src/tutor/knowledge.ts) contains lessons, definitions, trace stage descriptions, fault cases, route explanations and study notes. A [fixed list of source excerpts](../apps/learning-ui/tutor/material.ts) is assembled at build time. No question can choose a filesystem path, run a command or browse the web.
+- The [knowledge index](../apps/learning-ui/src/tutor/knowledge.ts) contains lessons, definitions, trace stage descriptions, fault cases, route explanations and study notes. A [fixed list of source excerpts](../apps/learning-ui/tutor/material.ts) is assembled at build time. No question can choose a filesystem path or run a command. Only the optional docs mode can search the web.
 - Local mode ranks those materials and shows excerpts. It can miss a match. Try a precise term, function name or HTTP status.
-- Claude is off by default. For a matching question in Claude mode, the server sends your question, the previous Claude question when available, the allowlisted page, previous source identifiers, up to six relevant source cards and the optional stage number, outcome and HTTP status. Suggestions also send a question when selected.
+- Claude is off by default. For a matching question in standard Claude mode, the server sends your question, the previous Claude question when available, the allowlisted page, previous source identifiers, up to six relevant source cards and the optional stage number, outcome and HTTP status. Suggestions also send a question when selected.
 - No automatic capture of request or response bodies, typed playground queries, request IDs, learner records, browser history, cookies or real network traffic. The trace context represents the selected stage only. User-entered text can itself include private information. A basic filter catches some obvious secrets but cannot identify all sensitive material.
-- The [server](../apps/learning-ui/tutor/answer.ts) asks for an answer supported by exact excerpts. It checks the source identifiers and quotations. Missing or mismatched evidence results in a refusal. A valid quotation cannot prove every claim, so check the source before relying on a generated answer.
+- In standard Claude mode the [server](../apps/learning-ui/tutor/answer.ts) asks for an answer supported by exact excerpts. It checks the source identifiers and quotations. Missing or mismatched evidence results in a refusal. A valid quotation cannot prove every claim, so check the source before relying on a generated answer.
 - The panel keeps up to twelve turns in page memory. Close and reopen to resume. Reloading the page, navigating to another document or clearing the thread removes the local history. The app has no chat database. External providers handle requests under their own policies.
 
 If Claude fails, the panel falls back to local notes. Check the runtime key, model access, provider limits and host settings. Never post a screenshot containing a secret. The course exercises and HTTP inspector still work without Claude.

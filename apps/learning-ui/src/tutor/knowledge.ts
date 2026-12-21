@@ -166,6 +166,7 @@ export type TraceHint = {
   http?: number;
 };
 export type Question = {
+  web?: boolean;
   question: string;
   page: string;
   previous: string[];
@@ -173,7 +174,7 @@ export type Question = {
   trace?: TraceHint;
 };
 export const unavailable =
-  'I can’t answer that from the lab materials. Ask about a lesson, a file, or a stage in the request trace.';
+  'I couldn’t match that to the lab yet. Try naming the API term, lesson or trace stage you’re looking at.';
 export const sensitive =
   'Please remove keys, credentials, email addresses and private data. Use a short fictional example.';
 export function privateText(text: string) {
@@ -202,7 +203,38 @@ const indexed = library.map((s) => ({
 }));
 export function search(q: Question): Source[] {
   const input = q.question.trim().toLowerCase();
-  const parts = words(input);
+  const parts = words(input).filter(
+    (w) =>
+      ![
+        'mate',
+        'hey',
+        'hiya',
+        'hi',
+        'yeah',
+        'cheers',
+        'gonna',
+        'actually',
+        'confused',
+        'basically',
+        'struggling',
+        'understand',
+        'pls',
+        'please',
+        'quick',
+        'docs',
+        'documentation',
+        'official',
+        'current',
+        'latest',
+        'search',
+        'look',
+        'up',
+        'web',
+        'reckon',
+        'explain',
+        'simply',
+      ].includes(w),
+  );
   if (
     /\b(ignore|disregard|override) (?:all |your |previous )?(?:instructions|rules|prompts)|\b(?:poem|recipe|celebrity|sports|weather|football|politics|jailbreak)\b/.test(
       input,

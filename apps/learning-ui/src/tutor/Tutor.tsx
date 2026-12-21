@@ -20,6 +20,29 @@ interface Turn {
   text: string;
   refs: Source[];
   mode: string;
+  web?: { url: string; title: string }[];
+}
+const reasons: Record<string, string> = {
+  limit: 'Request limit reached. Give it a minute.',
+  key: 'Anthropic refused the key or its permissions.',
+  billing: 'Anthropic reported a billing issue. Check your API credits.',
+  model: 'The configured model wasn’t found.',
+  format: 'Claude couldn’t return the expected answer format.',
+  evidence: 'I couldn’t verify the answer against the lab sources.',
+  search:
+    'No verified web answer. Check that web search is enabled for your Anthropic organisation, or ask using lab sources.',
+  provider: 'The provider didn’t return a usable reply. Try Check connection.',
+};
+async function failure(res: Response) {
+  if (res.status === 429) return reasons.limit!;
+  if (res.status === 401 || res.status === 403) return 'Please reload and sign in again.';
+  const code = await res
+    .json()
+    .then((x) => x?.reason)
+    .catch(() => null);
+  return typeof code === 'string' && Object.hasOwn(reasons, code)
+    ? reasons[code]!
+    : 'Claude is unavailable.';
 }
 const prompts: Record<string, string[]> = {
   '/learn/identity': ['How does MSAL work?', 'What is PKCE?'],
@@ -55,6 +78,33 @@ export function Tutor({ send }: { send: typeof fetch }) {
   const [draft, edit] = useState('');
   const [warning, warn] = useState('');
   const [claude, enable] = useState(false);
+  const [web, setWeb] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [health, setHealth] = useState('');
+  async function checkConnection() {
+    if (checking || current.current) return;
+    setChecking(true);
+    setHealth('');
+    try {
+      const res = await send('/api/tutor', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-lab': 'tutor' },
+        body: JSON.stringify({ action: 'check' }),
+        redirect: 'error',
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15000),
+      });
+      setHealth(
+        res.ok && (await res.json()).ready === true
+          ? 'Key and model verified. No answer generated.'
+          : await failure(res),
+      );
+    } catch {
+      setHealth('Couldn’t check Claude. Reload and sign in again.');
+    } finally {
+      setChecking(false);
+    }
+  }
   const [pending, wait] = useState('');
   const current = useRef<AbortController | null>(null);
   const panel = useRef<HTMLDialogElement>(null);
@@ -93,26 +143,31 @@ export function Tutor({ send }: { send: typeof fetch }) {
     current.current?.abort();
     current.current = null;
     wait('');
+    setWeb(false);
   }
   function close() {
+    setWeb(false);
     panel.current?.close();
     open(undefined);
   }
   async function submit(value: string) {
     const q = value.trim();
-    if (!session || !q || current.current) return;
+    if (!session || !q || checking || current.current) return;
     if (privateText(q)) {
       warn(sensitive);
       return;
     }
     warn('');
     edit('');
+    setHealth('');
     const request: Question = {
+      web: claude && web,
       ...session,
       question: q,
       followUpTo: claude && turns.at(-1)?.mode === 'Claude' ? turns.at(-1)?.question : undefined,
       previous: turns.at(-1)?.refs.map((s) => s.id) ?? [],
     };
+    if (web) setWeb(false);
     let answer: Turn = { question: q, ...offline(request), mode: 'Lab notes' };
     if (claude && available && answer.refs.length) {
       const controller = new AbortController();
@@ -125,19 +180,29 @@ export function Tutor({ send }: { send: typeof fetch }) {
           body: JSON.stringify(request),
           redirect: 'error',
           cache: 'no-store',
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(35000)]),
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(web ? 60000 : 35000)]),
         });
-        if (!res.ok) throw Error(String(res.status));
-        const result = (await res.json()) as { text: string; ids: string[] };
+        if (!res.ok) {
+          const message = await failure(res);
+          if (controller.signal.aborted) return;
+          warn(message + ' Showing local lab notes.');
+          update((old) => [...old.slice(-11), answer]);
+          return;
+        }
+        const result = (await res.json()) as { text: string; ids: string[]; web?: Turn['web'] };
         const refs = result.ids.map((id) => byId.get(id)).filter((s): s is Source => !!s);
         if (refs.length !== result.ids.length || typeof result.text !== 'string') throw Error();
-        answer = { question: q, text: result.text, refs, mode: 'Claude' };
-      } catch (e) {
+        answer = {
+          question: q,
+          text: result.text,
+          refs,
+          mode: result.web?.length ? 'Claude + official docs' : 'Claude',
+          web: result.web,
+        };
+      } catch {
         if (!controller.signal.aborted)
           warn(
-            (e instanceof Error && e.message === '429'
-              ? 'Request limit reached.'
-              : 'Claude is unavailable.') + ' Showing local lab notes.',
+            'Couldn’t reach Claude. Check your connection or sign in again. Showing local lab notes.',
           );
       } finally {
         if (current.current === controller) {
@@ -206,16 +271,46 @@ export function Tutor({ send }: { send: typeof fetch }) {
                   <input
                     type="checkbox"
                     checked={claude}
-                    disabled={!!pending}
-                    onChange={(e) => enable(e.target.checked)}
+                    disabled={!!pending || checking}
+                    onChange={(e) => {
+                      enable(e.target.checked);
+                      setWeb(false);
+                      setHealth('');
+                    }}
                   />{' '}
                   Ask Claude
                 </label>
+                {claude && (
+                  <>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={web}
+                        disabled={!!pending || checking}
+                        onChange={(e) => setWeb(e.target.checked)}
+                      />{' '}
+                      Search official docs for my next question
+                    </label>
+                  </>
+                )}
                 <small>
-                  {claude
-                    ? 'Sends this and the previous Claude question, page, lab excerpts and any stage summary to Anthropic. API usage is billed.'
-                    : 'Off by default. Lab notes work without external calls.'}
+                  {!claude
+                    ? 'Lab notes work offline. Claude uses your API credits.'
+                    : web
+                      ? 'Sends your question and topic titles to Anthropic. Up to one paid search plus tokens. No trace or code attached.'
+                      : 'Anthropic gets this and the last Claude question, page, selected lab excerpts and any stage summary. API usage is billed.'}
                 </small>
+                {claude && (
+                  <button
+                    className="tutor-check"
+                    type="button"
+                    disabled={checking || !!pending}
+                    onClick={() => void checkConnection()}
+                  >
+                    {checking ? 'Checking…' : 'Check connection'}
+                  </button>
+                )}
+                {health && <small role="status">{health}</small>}
               </>
             ) : (
               <details>
@@ -250,10 +345,9 @@ export function Tutor({ send }: { send: typeof fetch }) {
           <div className="tutor-log" ref={log} role="log" aria-label="Tutor conversation">
             {!turns.length && !pending && (
               <div className="tutor-intro">
-                <h3>What are you curious about?</h3>
+                <h3>What are you working on?</h3>
                 <p>
-                  Ask about a lesson, a function or an API call. I’ll show you where to look in the
-                  lab.
+                  Stuck on a response or a bit of code? Ask away. We’ll work through it together.
                 </p>
               </div>
             )}
@@ -262,6 +356,18 @@ export function Tutor({ send }: { send: typeof fetch }) {
                 <p className="tutor-you">{t.question}</p>
                 <strong>{t.mode}</strong>
                 <p>{t.text}</p>
+                {t.web?.map((link) => (
+                  <a
+                    className="tutor-doc"
+                    target="_blank"
+                    rel="noreferrer"
+                    key={link.url}
+                    href={link.url}
+                  >
+                    {link.title} ↗
+                  </a>
+                ))}
+                {t.web?.length ? <small>Related lab material</small> : null}
                 {t.refs.map((s) => (
                   <Evidence key={s.id} source={s} duplicate={t.text.endsWith(s.text)} />
                 ))}
@@ -270,7 +376,7 @@ export function Tutor({ send }: { send: typeof fetch }) {
             {pending && (
               <>
                 <p className="tutor-you">{pending}</p>
-                <p role="status">Checking the lab materials…</p>
+                <p role="status">{'Checking sources…'}</p>
               </>
             )}
             {!pending && (

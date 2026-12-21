@@ -135,3 +135,65 @@ it('keeps the session in memory, requires opt-in, clears conversations and falls
   await click('Clear chat');
   expect(screen.queryByText(q.question)).toBeNull();
 });
+it('checks model access with no question, no generation and no redirect following', async () => {
+  const network = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(Response.json({ type: 'model', id: 'fake' }));
+  const handle = createTutor(network);
+  expect(await (await handle(req({ action: 'check' }), env)).json()).toEqual({ ready: true });
+  const [url, init] = network.mock.calls[0]!;
+  expect(url).toBe('https://api.anthropic.com/v1/models/claude-haiku-5-5');
+  expect(init?.body).toBeUndefined();
+  expect(init?.redirect).toBe('manual');
+  const redirect = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(
+      new Response(null, { status: 307, headers: { Location: 'https://other.example' } }),
+    );
+  expect((await createTutor(redirect)(req(), env)).status).toBe(502);
+  expect(redirect).toHaveBeenCalledOnce();
+  expect(redirect.mock.calls[0]?.[1]?.redirect).toBe('manual');
+});
+it('allows a single opt-in docs search, without trace, code or prior questions, and requires official citations', async () => {
+  const link = { url: 'https://learn.microsoft.com/en-us/entra/', title: 'Microsoft Learn' };
+  const ok = (url: string) =>
+    Response.json({
+      stop_reason: 'end_turn',
+      content: [
+        { type: 'text', text: 'planning' },
+        { type: 'web_search_tool_result', content: [{ type: 'web_search_result' }] },
+        {
+          type: 'text',
+          text: 'Simple explanation.',
+          citations: [{ ...link, url, type: 'web_search_result_location' }],
+        },
+      ],
+    });
+  const network = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(ok(link.url))
+    .mockResolvedValueOnce(ok('https://learn.microsoft.com.bad.example/'))
+    .mockResolvedValueOnce(ok('javascript:alert(0)'));
+  const handle = createTutor(network);
+  const call = () =>
+    handle(
+      req({
+        ...q,
+        web: true,
+        question: 'Hey, how does MSAL work?',
+        trace: { stage: 12, outcome: 'ok' },
+        followUpTo: 'old message',
+      }),
+      env,
+    );
+  expect(await (await call()).json()).toMatchObject({ text: 'Simple explanation.', web: [link] });
+  const data = JSON.parse(String(network.mock.calls[0]?.[1]?.body));
+  expect(data.tools[0]).toMatchObject({ name: 'web_search', max_uses: 1 });
+  expect(data.output_config).toBeUndefined();
+  expect(Object.keys(JSON.parse(data.messages[0].content)).sort()).toEqual(['question', 'topics']);
+  expect((await call()).status).toBe(502);
+  expect((await call()).status).toBe(502);
+  expect((await handle(req({ ...q, web: 'yes' }), env)).status).toBe(400);
+  await handle(req({ ...q, web: true, question: 'Who won the World Cup?' }), env);
+  expect(network).toHaveBeenCalledTimes(3);
+});

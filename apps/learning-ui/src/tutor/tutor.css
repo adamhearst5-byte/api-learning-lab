@@ -274,3 +274,29 @@ dialog.tutor::backdrop {
     padding-inline: 12px;
   }
 }
+
+.tutor-modes label + label {
+  margin-top: 6px;
+}
+.tutor-modes small,
+.tutor-doc {
+  display: block;
+}
+.tutor-doc {
+  font-size: 14px;
+  margin: 8px 0;
+  line-height: 1.45;
+}
+.tutor .tutor-check {
+  background: transparent;
+  color: #45379c;
+  border: 0;
+  text-decoration: underline;
+  padding: 3px 0;
+  min-height: 26px;
+  font-size: 12px;
+}
+.tutor-modes {
+  max-height: 34dvh;
+  overflow-y: auto;
+}
