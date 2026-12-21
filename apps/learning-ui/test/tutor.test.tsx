@@ -134,6 +134,21 @@ it('keeps the session in memory, requires opt-in, clears conversations and falls
   expect(send).toHaveBeenCalledOnce();
   await click('Clear chat');
   expect(screen.queryByText(q.question)).toBeNull();
+  send.mockResolvedValueOnce(
+    Response.json({
+      fallback: 'truncated',
+      text: 'The official excerpt.',
+      ids: [source.id],
+      web: [{ title: 'Learn', url: 'https://learn.microsoft.com/en-us/azure/' }],
+    }),
+  );
+  await user.click(screen.getByRole('checkbox', { name: /Search official/ }));
+  await user.type(screen.getByRole('textbox'), q.question + '{Enter}');
+  expect(await screen.findByText('The official excerpt.')).toBeTruthy();
+  expect(screen.getByText('Microsoft Learn')).toBeTruthy();
+  expect(screen.queryByText('Claude + Microsoft Learn')).toBeNull();
+  expect(screen.getByRole('alert').textContent).toContain('reply limit');
+  meta.remove();
 });
 it('checks model access with no question, no generation and no redirect following', async () => {
   const network = vi
@@ -207,6 +222,8 @@ it('looks up a lab topic at Microsoft Learn without credentials and vets all cit
   });
   const data = JSON.parse(String(network.mock.calls[2]?.[1]?.body));
   expect(data.tools).toBeUndefined();
+  expect(data.thinking).toEqual({ type: 'disabled' });
+  expect(data.output_config.effort).toBe('low');
   expect(Object.keys(JSON.parse(data.messages[0].content)).sort()).toEqual(['question', 'sources']);
   expect(JSON.stringify(data.messages)).not.toMatch(/old message|Selected stage/);
   expect((await handle(req({ ...q, web: 'yes' }), env)).status).toBe(400);
@@ -246,6 +263,23 @@ it('shows the MSAL overview before unrelated popular search results and keeps re
     web: [{ url: page }, { url: related }],
   });
   expect(send).toHaveBeenCalledTimes(2);
+});
+it.each([
+  ['max_tokens', 'truncated'],
+  ['refusal', 'refusal'],
+  ['end_turn', 'format'],
+])('preserves the free source on %s without retrying Claude', async (stop_reason, reason) => {
+  const link = { title: 'Learn', url: 'https://learn.microsoft.com/en-us/azure/' };
+  const description = 'A correlation ID connects different events.';
+  const network = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ results: [{ ...link, description }] }))
+    .mockResolvedValueOnce(
+      Response.json({ stop_reason, content: [{ type: 'text', text: 'incomplete reply' }] }),
+    );
+  const res = await createTutor(network)(req({ ...q, web: true }), env);
+  expect(await res.json()).toMatchObject({ fallback: reason, web: [link], text: description });
+  expect(network).toHaveBeenCalledTimes(2);
 });
 it('never tries generation for a docs-only request without search, or a failed search', async () => {
   const send = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 503 }));

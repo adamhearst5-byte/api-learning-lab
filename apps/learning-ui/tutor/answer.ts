@@ -94,7 +94,7 @@ function rejected(status: number) {
   if (status === 401 || status === 403) return error(503, 'key');
   if (status === 402) return error(502, 'billing');
   if (status === 404) return error(502, 'model');
-  if (status === 400) return error(502, 'format');
+  if (status === 400) return error(502, 'configuration');
   return error(502, 'provider');
 }
 export function createTutor(send: typeof fetch = fetch) {
@@ -173,48 +173,76 @@ export function createTutor(send: typeof fetch = fetch) {
         ids: sources.slice(0, 2).map((s) => s.id),
         web: refs.map(({ file: url, title }) => ({ url, title })),
       });
-      if (web && question.action === 'docs')
-        return json({ ...docsReply(docs), text: docs[0]!.text });
-      const data = web
-        ? {
-            question: question.question,
-            sources: docs.map(({ id, title, text }) => ({ id, title, text })),
-          }
-        : {
-            question: question.question,
-            page: question.page,
-            previous: question.previous,
-            followUpTo: question.followUpTo,
-            stage: question.trace ? traceText(question.trace) : undefined,
-            sources,
-          };
-      const response = await send('https://api.anthropic.com/v1/messages', {
-        ...init,
-        method: 'POST',
-        body: JSON.stringify({
-          model,
-          max_tokens: 800,
-          system: web ? coaching + ' ' + docsInstructions : instructions,
-          messages: [{ role: 'user', content: JSON.stringify(data) }],
-          output_config: { format: { type: 'json_schema', schema } },
-        }),
-      });
-      if (!response.ok) return rejected(response.status);
-      const result = (await response.json()) as {
-        stop_reason?: string;
-        content?: { type: string; text?: string }[];
-      };
-      if (!Array.isArray(result.content) || result.stop_reason !== 'end_turn')
-        return error(502, 'format');
-      const block = result.content.find((b) => b.type === 'text');
-      if (!block?.text) return error(502, 'format');
-      const checked = supported(JSON.parse(block.text), web ? docs : sources);
-      if (web && checked.ids.length)
-        return json({
-          text: checked.text,
-          ...docsReply(docs.filter((s) => checked.ids.includes(s.id))),
+      const preview = () => ({ ...docsReply(docs), text: docs[0]!.text });
+      if (web && question.action === 'docs') return json(preview());
+      // Preserve the free result without retrying a billable generation.
+      const fallback = (reason: string) =>
+        web ? json({ ...preview(), fallback: reason }) : error(502, reason);
+      const shortReply = web && model === 'claude-haiku-5-5';
+      try {
+        const data = web
+          ? {
+              question: question.question,
+              sources: docs.map(({ id, title, text }) => ({ id, title, text })),
+            }
+          : {
+              question: question.question,
+              page: question.page,
+              previous: question.previous,
+              followUpTo: question.followUpTo,
+              stage: question.trace ? traceText(question.trace) : undefined,
+              sources,
+            };
+        const response = await send('https://api.anthropic.com/v1/messages', {
+          ...init,
+          method: 'POST',
+          body: JSON.stringify({
+            model,
+            max_tokens: 800,
+            // Reserve the small output budget for the explanation and its evidence.
+            thinking: shortReply ? { type: 'disabled' } : undefined,
+            system: web ? coaching + ' ' + docsInstructions : instructions,
+            messages: [{ role: 'user', content: JSON.stringify(data) }],
+            output_config: {
+              effort: shortReply ? 'low' : undefined,
+              format: { type: 'json_schema', schema },
+            },
+          }),
         });
-      return checked.ids.length ? json(checked) : error(502, 'evidence');
+        if (!response.ok) {
+          const failure = rejected(response.status);
+          if (!web) return failure;
+          const { reason } = (await failure.json()) as { reason: string };
+          return fallback(reason);
+        }
+        const result = (await response.json()) as {
+          stop_reason?: string;
+          content?: { type: string; text?: string }[];
+        };
+        if (result.stop_reason === 'max_tokens') return fallback('truncated');
+        if (result.stop_reason === 'refusal') return fallback('refusal');
+        if (!Array.isArray(result.content) || result.stop_reason !== 'end_turn')
+          return fallback('format');
+        const reply = result.content
+          .filter((b) => b.type === 'text')
+          .map((b) => b.text)
+          .join('');
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(reply);
+        } catch {
+          return fallback('format');
+        }
+        const checked = supported(parsed, web ? docs : sources);
+        if (web && checked.ids.length)
+          return json({
+            text: checked.text,
+            ...docsReply(docs.filter((s) => checked.ids.includes(s.id))),
+          });
+        return checked.ids.length ? json(checked) : fallback('evidence');
+      } catch {
+        return fallback('provider');
+      }
     } catch {
       return error(502, 'provider');
     } finally {

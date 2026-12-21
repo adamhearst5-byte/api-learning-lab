@@ -27,8 +27,11 @@ const reasons: Record<string, string> = {
   key: 'Anthropic refused the key or its permissions.',
   billing: 'Anthropic reported a billing issue. Check your API credits.',
   model: 'The configured model wasn’t found.',
+  truncated: 'Claude reached the reply limit.',
+  refusal: 'Claude declined this question.',
+  configuration: 'The provider rejected the request settings.',
   format: 'Claude couldn’t return the expected answer format.',
-  evidence: 'I couldn’t verify the answer against the lab sources.',
+  evidence: 'I couldn’t verify the answer against the sources.',
   search: 'No Microsoft Learn excerpts found. Try a specific term like MSAL or PKCE.',
   provider: 'The provider didn’t return a usable reply. Try Check connection.',
 };
@@ -188,18 +191,31 @@ export function Tutor({ send }: { send: typeof fetch }) {
           update((old) => [...old.slice(-11), answer]);
           return;
         }
-        const result = (await res.json()) as { text: string; ids: string[]; web?: Turn['web'] };
+        const result = (await res.json()) as {
+          text: string;
+          ids: string[];
+          web?: Turn['web'];
+          fallback?: string;
+        };
+        if (controller.signal.aborted) return;
+        if (result.fallback && result.web?.length) {
+          const reason = Object.hasOwn(reasons, result.fallback)
+            ? reasons[result.fallback]
+            : reasons.provider;
+          warn(reason + ' Showing the Microsoft Learn excerpt instead.');
+        }
         const refs = result.ids.map((id) => byId.get(id)).filter((s): s is Source => !!s);
         if (refs.length !== result.ids.length || typeof result.text !== 'string') throw Error();
         answer = {
           question: q,
           text: result.text,
           refs,
-          mode: docsOnly
-            ? 'Microsoft Learn'
-            : result.web?.length
-              ? 'Claude + Microsoft Learn'
-              : 'Claude',
+          mode:
+            docsOnly || result.fallback
+              ? 'Microsoft Learn'
+              : result.web?.length
+                ? 'Claude + Microsoft Learn'
+                : 'Claude',
           web: result.web,
         };
       } catch {
