@@ -1,0 +1,238 @@
+dialog.trace {
+  width: min(920px, 95vw);
+  max-height: 94dvh;
+}
+.trace-controls,
+.trace-tabs,
+.trace-id,
+.trace-pager,
+.trace-controls label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.trace-controls select,
+.trace-controls label {
+  min-width: 0;
+  flex: 1;
+  height: 42px;
+  border: 1px solid #d6dceb;
+  border-radius: 9px;
+  background: white;
+  padding: 0 12px;
+}
+.trace-controls select {
+  font-weight: 600;
+}
+.trace-controls input {
+  border: 0;
+  min-width: 0;
+  flex: 1;
+}
+.trace-controls label {
+  color: var(--secondary);
+}
+.trace-id {
+  margin: 10px 0 14px;
+}
+.trace-id button,
+.trace-pager button {
+  min-height: 32px;
+  padding: 0 9px;
+}
+.trace code,
+.trace pre {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  display: block;
+}
+.trace-tabs {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 15px;
+  gap: 4px;
+}
+.trace-tabs button {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 6px 6px 0 0;
+}
+.trace-tabs button[aria-pressed='true'] {
+  color: var(--purple);
+  border-bottom-color: var(--purple);
+  background: #f3f2ff;
+}
+.trace-tabs small {
+  margin-left: auto;
+}
+.trace-grid {
+  display: grid;
+  grid-template-columns: 292px minmax(0, 1fr);
+  gap: 20px;
+  height: clamp(310px, 51dvh, 530px);
+}
+.trace-steps,
+.trace-detail,
+.trace-inspector {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.trace-steps {
+  background: var(--pale);
+  border-radius: 12px;
+  padding: 7px;
+}
+.trace-steps button {
+  width: 100%;
+  justify-content: flex-start;
+  margin: 1px 0;
+  background: transparent;
+  border-color: transparent;
+  min-height: 42px;
+  padding: 0 8px;
+}
+.trace-steps button:hover {
+  background: #eaeef9;
+}
+.trace-steps b {
+  background: #def6ef;
+  color: #116d61;
+  border-radius: 50%;
+  min-width: 24px;
+  line-height: 24px;
+  font-size: 12px;
+}
+.trace-steps small {
+  font-size: 11px;
+  margin-left: auto;
+}
+.trace-steps .trace-muted,
+.trace-muted b {
+  color: var(--secondary);
+}
+.trace-muted b {
+  background: #e4e8f2;
+}
+.trace-error,
+.trace-error small {
+  color: #ab3544;
+}
+.trace-error b {
+  color: #ab3544;
+  background: #fce0e6;
+}
+.trace-steps button[aria-current='step'] {
+  background: white;
+  color: var(--purple);
+  border-color: #c4c3f7;
+  box-shadow: 0 1px 4px #1c294810;
+}
+.trace-steps button[aria-current='step'] b {
+  color: white;
+  background: var(--purple);
+}
+.trace-focus {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.trace-pager small {
+  margin-right: auto;
+}
+.trace-detail h3 {
+  margin-top: 12px;
+}
+.trace-label {
+  color: #5147ce;
+  font-size: 12px;
+}
+.trace-event {
+  background: #f5f7fc;
+  padding: 14px;
+  border-radius: 10px;
+  margin: 12px 0;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.trace-event pre {
+  color: #e8efff;
+  background: #1c2948;
+  padding: 12px;
+  border-radius: 8px;
+  line-height: 1.6;
+  margin: 10px 0 0;
+}
+.trace-event pre:empty {
+  display: none;
+}
+.trace-inspector {
+  min-height: 38dvh;
+  max-height: 52dvh;
+}
+.trace-inspector details {
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: 10px;
+  margin: 10px 0;
+}
+.trace-inspector summary {
+  cursor: pointer;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.trace-inspector section {
+  margin-top: 15px;
+}
+@media (max-width: 720px) {
+  .trace-controls select {
+    font-size: 12px;
+  }
+  .trace-grid {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    gap: 10px;
+  }
+  .trace-steps {
+    display: flex;
+    flex-shrink: 0;
+    gap: 6px;
+  }
+  .trace-steps button {
+    width: auto;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .trace-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .trace-tabs button {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  .trace-tabs small {
+    width: 100%;
+    padding: 4px;
+  }
+  .trace-id {
+    gap: 6px;
+  }
+  .trace-id code {
+    order: 3;
+    width: 100%;
+    font-size: 11px;
+  }
+  .trace-id button {
+    margin-left: auto;
+  }
+  .trace-detail {
+    overflow: visible;
+  }
+  .trace-inspector {
+    max-height: none;
+  }
+}

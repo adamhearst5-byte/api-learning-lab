@@ -1,0 +1,22 @@
+meta {
+  name: Support requests
+  type: http
+  seq: 4
+}
+
+get {
+  url: http://127.0.0.1:4104/learners/learner-001/support-requests
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer demo-support-read
+}
+
+tests {
+  test("Support requests", function () {
+    expect(res.getStatus()).to.equal(200)
+    expect(res.getBody().items).to.be.an("array")
+  })
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@lab/fictional-api-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@lab/fixtures": "0.1.0",
+    "@lab/validation": "0.1.0",
+    "zod": "3.25.76"
+  }
+}

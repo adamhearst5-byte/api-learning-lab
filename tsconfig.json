@@ -1,0 +1,6 @@
+{
+  // Source code of the shared packages only. No Node.js types are loaded,
+  // so this check fails if shared code depends on a Node.js or browser global.
+  "extends": "./tsconfig.base.json",
+  "include": ["packages/*/src/**/*.ts"]
+}

@@ -1,0 +1,39 @@
+{
+  "name": "api-learning-lab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A fictional Study Support Portal for learning API integration. Education only.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json && tsc -p apps/learning-ui/tsconfig.json",
+    "test": "node --import tsx --test \"packages/*/test/*.test.ts\" \"apps/*/test/*.test.ts\"",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run test:ui && vite build apps/learning-ui",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write \"**/*.{ts,tsx,js,css,html}\" \"**/package.json\" \".github/workflows/*.yml\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,css,html}\" \"**/package.json\" \".github/workflows/*.yml\"",
+    "dev:apis": "node --import tsx apps/local-apis/src/start.ts",
+    "dev": "node --import tsx apps/learning-ui/server.ts",
+    "codegen": "node --import tsx apps/learning-ui/generate.ts",
+    "predev": "npm run codegen",
+    "precheck": "npm run codegen",
+    "test:ui": "vitest run --environment jsdom apps/learning-ui/test",
+    "build:ui": "npm run codegen && vite build apps/learning-ui",
+    "dev:backend": "node --import tsx apps/demo-bff/src/start.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.5",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
+    "tsx": "4.23.12",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0"
+  }
+}

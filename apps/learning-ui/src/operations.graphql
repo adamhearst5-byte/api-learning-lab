@@ -1,0 +1,48 @@
+fragment RequestInfo on SupportRequest {
+  requestId learnerId openedBy category summary details status priority
+  createdAt updatedAt closedAt resolution
+}
+
+query LearnerOverview($id: ID!) {
+  learnerProfile(learnerId: $id) {
+    learnerId displayName email programme yearOfStudy status
+  }
+  studyModules(learnerId: $id) {
+    moduleId title credits level delivery enrolmentStatus
+  }
+  supportRequests(learnerId: $id) { ...RequestInfo }
+}
+
+query Notifications($learnerId: ID!, $requestId: ID!) {
+  notifications(learnerId: $learnerId, requestId: $requestId) {
+    notificationId requestId kind createdAt
+  }
+}
+
+mutation CreateRequest($input: NewSupportRequest!, $key: String!) {
+  createSupportRequest(input: $input, idempotencyKey: $key) { ...RequestInfo }
+}
+
+mutation UpdateRequest($learnerId: ID!, $requestId: ID!, $input: SupportUpdate!) {
+  updateSupportRequest(learnerId: $learnerId, requestId: $requestId, input: $input) { ...RequestInfo }
+}
+
+mutation EscalateRequest($learnerId: ID!, $requestId: ID!, $reason: String!) {
+  escalateSupportRequest(learnerId: $learnerId, requestId: $requestId, reason: $reason) { ...RequestInfo }
+}
+
+mutation CloseRequest($learnerId: ID!, $requestId: ID!, $resolution: String!) {
+  closeSupportRequest(learnerId: $learnerId, requestId: $requestId, resolution: $resolution) { ...RequestInfo }
+}
+
+mutation OpenSession($id: ID!) {
+  openSession(learnerId: $id) { sessionId learnerId status openedAt }
+}
+
+query AdviserSession($id: ID!) {
+  session(sessionId: $id) { sessionId learnerId status openedAt }
+}
+
+mutation CloseSession($id: ID!) {
+  closeSession(sessionId: $id) { sessionId learnerId status closedAt }
+}
