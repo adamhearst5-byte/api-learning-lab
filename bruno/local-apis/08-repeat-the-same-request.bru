@@ -1,0 +1,35 @@
+meta {
+  name: Repeat the same request
+  type: http
+  seq: 8
+}
+
+post {
+  url: http://127.0.0.1:4104/support-requests
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer demo-support
+  Content-Type: application/json
+  X-Channel: LEARNING_PORTAL
+  Idempotency-Key: bruno-local-001
+}
+
+body:json {
+  {
+    "learner_id": "learner-001",
+    "opened_by": "adviser-example",
+    "category": "technical",
+    "summary": "Cannot upload coursework",
+    "details": "Upload stops at 90 percent."
+  }
+}
+
+tests {
+  test("Repeat the same request", function () {
+    expect(res.getStatus()).to.equal(201)
+    expect(res.getHeader("idempotency-replayed")).to.equal("true")
+  })
+}

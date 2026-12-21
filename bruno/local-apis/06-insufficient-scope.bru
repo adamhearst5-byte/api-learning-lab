@@ -1,0 +1,35 @@
+meta {
+  name: Insufficient scope
+  type: http
+  seq: 6
+}
+
+post {
+  url: http://127.0.0.1:4104/support-requests
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer demo-support-read
+  Content-Type: application/json
+  X-Channel: LEARNING_PORTAL
+  Idempotency-Key: bruno-local-001
+}
+
+body:json {
+  {
+    "learner_id": "learner-001",
+    "opened_by": "adviser-example",
+    "category": "technical",
+    "summary": "Cannot upload coursework",
+    "details": "Upload stops at 90 percent."
+  }
+}
+
+tests {
+  test("Insufficient scope", function () {
+    expect(res.getStatus()).to.equal(403)
+    expect(res.getBody().error.code).to.equal("insufficient_scope")
+  })
+}

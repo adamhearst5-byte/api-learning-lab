@@ -1,0 +1,22 @@
+meta {
+  name: Learner profile
+  type: http
+  seq: 1
+}
+
+get {
+  url: http://127.0.0.1:4101/learners/learner-001/profile
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer demo-context
+}
+
+tests {
+  test("Learner profile", function () {
+    expect(res.getStatus()).to.equal(200)
+    expect(res.getBody().learner_id).to.equal("learner-001")
+  })
+}

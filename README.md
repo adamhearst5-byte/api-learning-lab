@@ -20,10 +20,10 @@ The project is built in phases. Progress is tracked in [docs/implementation-chec
 | Done | Not yet |
 |---|---|
 | Design (Phase 1) | The BFF, the React application, the identity provider |
-| Workspace and strict TypeScript (Phase 2, in part) | Docker Compose and the one-command start |
-| Contracts, synthetic data and the four fictional APIs, without a web server around them (Phase 3, in part) | The GitHub Pages demo |
+| Workspace, tooling and CI (Phase 2) | Docker Compose and the one-command start |
+| Four local Express APIs and a Bruno collection (Phase 3) | The GitHub Pages demo |
 
-There is nothing to open in a browser yet. What exists can be type-checked and tested.
+You can run the APIs now. The portal UI comes later.
 
 ## Run the checks
 
@@ -34,11 +34,37 @@ npm ci
 npm run check
 ```
 
-`npm run check` runs ESLint, Prettier, strict type-checks and the tests. Expect 58 passing tests.
+`npm run check` runs ESLint, Prettier, strict type-checks and the tests. Expect 67 passing tests.
+
+## Try the APIs
+
+After `npm ci`, run `npm run dev:apis`. Leave the terminal open. Each app listens on the loopback interface and has an independent in-memory store. Press Ctrl+C and restart to reset all changes. To run one service, use `npm run dev:apis -- module-catalogue-api`.
+
+| API | Port | Example path | Local bearer label |
+|---|---|---|---|
+| Learner Context | 4101 | /learners/learner-001/profile | demo-context |
+| Module Catalogue | 4102 | /learners/learner-001/modules | demo-modules |
+| Study Progress | 4103 | /learners/learner-001/progress | demo-progress |
+| Support Request | 4104 | /learners/learner-001/support-requests | demo-support-read |
+
+Each API has a public `GET /health` endpoint. These public labels simulate permissions until Phase 7. Use them only for this local exercise. The local launcher exposes the four services directly for practice. The planned Docker lab will keep them on its internal network.
+
+In a second PowerShell window, try the following request.
+
+```powershell
+$headers = @{ Authorization = 'Bearer demo-modules' }
+Invoke-RestMethod 'http://127.0.0.1:4102/learners/learner-001/modules' -Headers $headers
+```
+
+Change the learner to `learner-003` and then `learner-999`. Predict the difference between an empty module list and an unknown learner before running each request.
+
+In Bruno, open `bruno/local-apis` and run the whole collection in order. With the Bruno CLI installed, run `bru run` from that folder. The last two requests use the same idempotency key. Compare the returned IDs and the replay header. Reset the hosts before repeating the exercise.
 
 ## Layout
 
 ```text
+apps/local-apis/        Local Express hosts and development launcher
+bruno/local-apis/       Eight executable requests
 packages/
   validation/           Zod schemas: the contract for every fictional API
   fixtures/             All synthetic data, in one place

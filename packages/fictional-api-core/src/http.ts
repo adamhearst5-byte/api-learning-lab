@@ -11,7 +11,8 @@
 export type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
 export interface LabRequest {
-  method: HttpMethod;
+  /** A client can send any method. Only routes are restricted to HttpMethod. */
+  method: string;
   /** Path only, for example /learners/learner-001/modules. */
   path: string;
   headers: Readonly<Record<string, string | undefined>>;

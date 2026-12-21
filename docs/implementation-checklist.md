@@ -15,7 +15,7 @@ Updated at the end of each phase. "Checked" means it was run and passed, not tha
 - [x] Test runner (Node.js built-in runner through `tsx`)
 - [x] Generated `package-lock.json` and verified a clean `npm ci` on Node 24.24.0
 - [x] ESLint and Prettier, including a guard against importing Node modules in shared code
-- [ ] Verify the GitHub Actions run for lint, formatting, type-check and tests
+- [x] [GitHub Actions run](https://github.com/adamhearst5-byte/api-learning-lab/actions/runs/50796869187) for lint, formatting, type-check and tests
 
 ### Deviations from the brief
 
@@ -32,9 +32,9 @@ Updated at the end of each phase. "Checked" means it was run and passed, not tha
 - [x] Study Progress API
 - [x] Support Request API with idempotency, state rules, `X-Channel` and notifications
 - [x] 58 tests passing; strict type-check clean
-- [ ] Express hosts for the four APIs (`apps/*`)
+- [x] Four Express apps in `apps/local-apis` sharing one HTTP adapter, with nine additional socket-level tests
 - [ ] Real token verification (arrives with the identity provider in Phase 7; tests use a stand-in)
-- [ ] Bruno requests against the running APIs
+- [x] Eight requests passed against the local hosts with Bruno CLI 4.4.0, including 401, 403 and an idempotent replay
 
 ## Phases 4 to 18
 
