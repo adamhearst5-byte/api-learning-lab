@@ -354,7 +354,9 @@ export function Terms({ text }: { text: string }) {
 }
 
 function Hint({ word, entry }: { word: string; entry: Entry }) {
-  const [open, setOpen] = useState(false);
+  // A modal makes the rest of the document inert. Keep hints in its focus scope.
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const open = host !== null;
   const anchor = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -365,11 +367,11 @@ function Hint({ word, entry }: { word: string; entry: Entry }) {
   function show() {
     cancel();
     document.dispatchEvent(new CustomEvent('lab:hint', { detail: id }));
-    setOpen(true);
+    setHost(anchor.current?.closest('dialog') ?? document.body);
   }
   function leave() {
     cancel();
-    timer.current = window.setTimeout(() => setOpen(false), 180);
+    timer.current = window.setTimeout(() => setHost(null), 180);
   }
   useEffect(() => () => window.clearTimeout(timer.current), []);
   useLayoutEffect(() => {
@@ -388,15 +390,16 @@ function Hint({ word, entry }: { word: string; entry: Entry }) {
     }
     function outside(e: Event) {
       if (e.target instanceof Node && !box.contains(e.target) && !trigger.contains(e.target))
-        setOpen(false);
+        setHost(null);
     }
     function otherHint(e: Event) {
-      if (e instanceof CustomEvent && e.detail !== id) setOpen(false);
+      if (e instanceof CustomEvent && e.detail !== id) setHost(null);
     }
     function key(e: KeyboardEvent) {
       if (e.key === 'Escape') {
+        e.preventDefault();
         if (box.contains(document.activeElement)) trigger.focus();
-        setOpen(false);
+        setHost(null);
       }
     }
     place();
@@ -457,18 +460,20 @@ function Hint({ word, entry }: { word: string; entry: Entry }) {
               <div>{entry[2]}</div>
             </div>
             <a
+              target={host.tagName === 'DIALOG' ? '_blank' : undefined}
+              rel="noopener"
               href={'/learn/glossary?q=' + encodeURIComponent(title(entry))}
               onKeyDown={(e) => {
                 if (e.key === 'Tab') {
                   anchor.current?.focus();
-                  setOpen(false);
+                  setHost(null);
                 }
               }}
             >
               Open glossary <ArrowUpRight />
             </a>
           </div>,
-          document.body,
+          host,
         )}
     </>
   );

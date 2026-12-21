@@ -6,6 +6,7 @@ import { stages, type Trace, type TraceEvent } from '@lab/request-tracing';
 import { sessionHeaders, usePortal, type Role, type Activity } from './client';
 import { Dialog } from './common';
 import './trace.css';
+import { Terms } from './learning/Terms';
 
 const timeline = '/learn/trace';
 const inspector = '/learn/inspector';
@@ -156,7 +157,9 @@ export function Journey({
   return (
     <>
       <div className="trace-id">
-        <small>Correlation ID</small>
+        <small>
+          <Terms text="Correlation ID" />
+        </small>
         <code>{id}</code>
         <button
           onClick={async () => {
@@ -197,7 +200,10 @@ export function Journey({
         </small>
       </div>
       {entry.cached ? (
-        <p>Module details came from Apollo’s cache. This local reference has no server log.</p>
+        <p>
+          <Terms text="Module details came from Apollo’s cache." /> This local reference has no
+          server log.
+        </p>
       ) : missing ? (
         <p role="status">Server trace unavailable or expired. Only browser evidence is shown.</p>
       ) : !trace ? (
@@ -298,7 +304,9 @@ function Timeline({
         </div>
         <div key={active} className="trace-detail" aria-live="polite">
           <h3>{meta.eventType}</h3>
-          <p>{meta.explanation}</p>
+          <p>
+            <Terms text={meta.explanation} />
+          </p>
           {meta.simulated && <strong className="trace-label">Local simulation</strong>}
           {!items.length && (
             <p>
@@ -356,6 +364,9 @@ function Inspector({ events, entry }: { events: TraceEvent[]; entry: Activity })
   const errors = events.filter((e) => e.stage === 18 && e.errorCode);
   return (
     <div className="trace-inspector">
+      <p>
+        <Terms text="Expand a row to inspect one HTTP exchange. Compare its request ID and status code with the other calls in this trace." />
+      </p>
       <p>
         GraphQL errors ·{' '}
         {errors.map((e) => e.operation + ' ' + e.errorCode).join(', ') ||

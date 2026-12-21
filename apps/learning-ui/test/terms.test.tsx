@@ -44,3 +44,22 @@ it('searches examples as well as headings and recovers after an empty result', a
   await user.click(screen.getByRole('button', { name: 'Clear search' }));
   expect(screen.getAllByRole('article').length).toBeGreaterThan(30);
 });
+
+it('keeps trace hints accessible inside the dialog and consumes Escape before it closes the trace', async () => {
+  const user = userEvent.setup();
+  render(
+    <dialog open>
+      <Terms text="Correlation ID" />
+    </dialog>,
+  );
+  const trigger = screen.getByRole('button', { name: 'Correlation ID' });
+  await user.click(trigger);
+  const link = screen.getByRole('link', { name: 'Open glossary' });
+  expect(link.closest('dialog')).toBe(screen.getByRole('dialog'));
+  expect(link.getAttribute('target')).toBe('_blank');
+  await user.tab();
+  expect(document.activeElement).toBe(link);
+  expect(fireEvent.keyDown(link, { key: 'Escape' })).toBe(false);
+  expect(screen.queryByRole('link')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+});
