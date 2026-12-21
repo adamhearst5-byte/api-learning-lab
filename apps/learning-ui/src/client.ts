@@ -135,6 +135,7 @@ export function portalClient(
       typePolicies: {
         LearnerProfile: { keyFields: ['learnerId'] },
         StudyModule: { keyFields: false },
+        StudyProgress: { keyFields: false },
         SupportRequest: { keyFields: ['requestId'] },
         Session: { keyFields: ['sessionId'] },
         Notification: { keyFields: ['notificationId'] },

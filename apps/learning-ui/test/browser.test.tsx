@@ -47,12 +47,16 @@ const modules = 'query ReadModules($id: ID!) { studyModules(learnerId:$id){ titl
 const traceUrl = (id: string) => '/learning/traces/' + id;
 const assigned = 'learner-001';
 
-it('executes a typed overview in Apollo and traces the three real handlers as simulated hops', async () => {
+it('executes a typed overview in Apollo and traces the four real handlers as simulated hops', async () => {
   const client = portalClient('adviser');
   const read = () => client.query({ query: LearnerOverviewDocument, variables: { id: assigned } });
   const { data } = await read();
   expect(data?.learnerProfile?.displayName).toBe('Example Learner One');
   expect(data?.studyModules?.[0]?.credits).toBe(20);
+  expect(data?.studyProgress?.[0]).toMatchObject({
+    moduleId: 'module-ts-101',
+    percentComplete: 65,
+  });
   expect(data?.supportRequests).toHaveLength(2);
   await read();
   expect(usePortal.getState().activity).toHaveLength(1);
@@ -66,8 +70,8 @@ it('executes a typed overview in Apollo and traces the three real handlers as si
     4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 17, 18, 19, 20,
   ]);
   const calls = events.filter((e) => e.stage === 15);
-  expect(calls).toHaveLength(3);
-  expect(new Set(calls.map((e) => e.requestId)).size).toBe(3);
+  expect(calls).toHaveLength(4);
+  expect(new Set(calls.map((e) => e.requestId)).size).toBe(4);
   expect(JSON.stringify(events)).not.toContain(headers['x-lab-session']);
   expect(JSON.stringify(events)).not.toMatch(
     /demo-adviser|simulation-learner|learner-001|Example Learner/,

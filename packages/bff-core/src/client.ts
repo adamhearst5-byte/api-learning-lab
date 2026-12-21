@@ -4,6 +4,8 @@ import {
   LEARNER_CONTEXT_SCOPES,
   MODULE_CATALOGUE_AUDIENCE,
   MODULE_CATALOGUE_SCOPES,
+  STUDY_PROGRESS_AUDIENCE,
+  STUDY_PROGRESS_SCOPES,
   SUPPORT_REQUEST_AUDIENCE,
   SUPPORT_REQUEST_SCOPES,
   type LabRequest,
@@ -14,6 +16,7 @@ import {
   notificationListSchema,
   type OpenSessionBody,
   moduleListSchema,
+  studyProgressSchema,
   supportRequestListSchema,
   supportRequestSchema,
   type CreateSupportRequestBody,
@@ -23,6 +26,7 @@ import type { z } from 'zod';
 export type Audience =
   | typeof LEARNER_CONTEXT_AUDIENCE
   | typeof MODULE_CATALOGUE_AUDIENCE
+  | typeof STUDY_PROGRESS_AUDIENCE
   | typeof SUPPORT_REQUEST_AUDIENCE;
 export type Transport = (
   audience: Audience,
@@ -234,6 +238,13 @@ export function createClient(deps: Dependencies, caller: Caller) {
         MODULE_CATALOGUE_SCOPES.read,
         '/learners/' + id + '/modules',
         moduleListSchema,
+      ),
+    progress: (id: string) =>
+      request(
+        STUDY_PROGRESS_AUDIENCE,
+        STUDY_PROGRESS_SCOPES.read,
+        '/learners/' + id + '/progress',
+        studyProgressSchema,
       ),
     support: (id: string) =>
       request(

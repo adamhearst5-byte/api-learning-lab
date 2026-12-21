@@ -137,8 +137,7 @@ export type ModuleListTransport = z.infer<typeof moduleListSchema>;
 // ---------------------------------------------------------------------------
 // Study Progress API
 // ---------------------------------------------------------------------------
-// This API runs from day one, but the BFF does not call it yet.
-// Integrating it is the Phase 17 exercise.
+// The Phase 17 reference solution validates this contract before mapping.
 
 export const studyProgressItemSchema = z
   .object({

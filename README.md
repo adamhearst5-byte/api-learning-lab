@@ -1,6 +1,8 @@
-# API Learning Lab
+# API Learning Lab · Phase 17 worked solution
 
-[**Download the browser edition**](https://github.com/adamhearst5-byte/api-learning-lab/raw/refs/heads/phase-7a-adviser-identity/docs/API-Lab-Browser.zip) · [Start here](docs/start-here.md) · [Printable guide](docs/API-Lab-Guide.pdf) · [Source ZIP for your IDE](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/phase-7a-adviser-identity.zip)
+**This branch contains spoilers.** [Inspect the solution](docs/study-progress-solution.md) or [go back to the starter](https://github.com/adamhearst5-byte/api-learning-lab/tree/phase-7a-adviser-identity). The reference portal shows study progress for the selected fictional learner.
+
+[**Download the browser edition**](https://github.com/adamhearst5-byte/api-learning-lab/raw/refs/heads/phase-17-study-progress-reference/docs/API-Lab-Browser.zip) · [Start here](docs/start-here.md) · [Printable guide](docs/API-Lab-Guide.pdf) · [Source ZIP for your IDE](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/phase-17-study-progress-reference.zip)
 
 Extract the browser ZIP and open **index.html** in an approved modern browser. The whole course runs in one tab, with no Docker, Node.js, terminal, account or administrator access required. Use invented data only.
 
@@ -23,7 +25,7 @@ In browser mode, actual GraphQL parsing, resolvers and fictional REST handlers r
 
 The following instructions are for the **optional Node edition** with actual loopback HTTP ports. You can complete the browser course without running these commands.
 
-Install Node.js 24.24.0 with npm. Extract the [course ZIP](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/phase-7a-adviser-identity.zip) or check out the course branch. In the folder containing `package-lock.json`, run these commands one at a time.
+Install Node.js 24.24.0 with npm. Extract the [course ZIP](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/phase-17-study-progress-reference.zip) or check out the course branch. In the folder containing `package-lock.json`, run these commands one at a time.
 
 ```sh
 npm ci
@@ -54,7 +56,7 @@ Stop with Ctrl+C. The next time, run `npm run dev` again. Restarting the server 
 
 ## What is available
 
-The course runs locally with Vite, React, Apollo, a GraphQL backend-for-frontend (BFF) and four fictional REST services. The BFF calls three services with simulated application grants. Study Progress remains REST-only for the Phase 17 exercise.
+The course runs locally with Vite, React, Apollo, a GraphQL backend-for-frontend (BFF) and four fictional REST services. The BFF calls four services with simulated application grants, including Study Progress.
 
 The [implementation checklist](docs/implementation-checklist.md) separates working features from the [18-phase roadmap](docs/learning-roadmap.md) and [target architecture](docs/phase-1-architecture.md). The standalone HTML is ready for approved static hosting. The identity and operations workshops simulate external infrastructure.
 

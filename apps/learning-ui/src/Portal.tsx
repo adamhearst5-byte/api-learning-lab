@@ -32,6 +32,7 @@ import { recordModuleView, portalClient, usePortal, type Role } from './client';
 import { Failure, Recovery, Dialog } from './common';
 import { Requests } from './Requests';
 import { Campus } from './Campus';
+import { StudyProgress } from './StudyProgress';
 
 function Nav() {
   useEffect(() => {
@@ -301,6 +302,9 @@ function Dashboard() {
           <>
             <Recovery>
               <Profile profile={data.learnerProfile} />
+            </Recovery>
+            <Recovery>
+              <StudyProgress items={data.studyProgress} modules={data.studyModules} />
             </Recovery>
             <div className="columns">
               <Recovery>

@@ -52,6 +52,7 @@ const grants: Record<string, string> = {
   'learner-context.write': 'demo-context-write',
   'learner-context.read': 'demo-context-read',
   'module-catalogue.read': 'demo-modules',
+  'study-progress.read': 'demo-progress',
   'support-request.read': 'demo-support-read',
   'support-request.write': 'demo-support-write',
 };

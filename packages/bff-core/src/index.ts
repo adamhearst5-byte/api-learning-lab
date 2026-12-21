@@ -31,6 +31,13 @@ export const typeDefs = `
     delivery: String!
     enrolmentStatus: String!
   }
+  type StudyProgress {
+    moduleId: ID!
+    percentComplete: Int!
+    assessmentsSubmitted: Int!
+    assessmentsTotal: Int!
+    lastActivityAt: String
+  }
   type Session {
     sessionId: ID!
     learnerId: ID!
@@ -64,6 +71,7 @@ export const typeDefs = `
     notifications(learnerId:ID!,requestId:ID!): [Notification!]
     learnerProfile(learnerId: ID!): LearnerProfile
     studyModules(learnerId: ID!): [StudyModule!]
+    studyProgress(learnerId: ID!): [StudyProgress!]
     supportRequests(learnerId: ID!): [SupportRequest!]
   }
   input NewSupportRequest {
@@ -106,12 +114,17 @@ function authorise({ caller, deps }: Context, scope: string, operation: string) 
   });
 }
 
-function read(operation: 'profile' | 'modules' | 'support') {
+function read(operation: 'profile' | 'modules' | 'progress' | 'support') {
   return (_root: unknown, args: { learnerId: string }, ctx: Context) => {
     const services = authorise(
       ctx,
       'portal.read',
-      { profile: 'learnerProfile', modules: 'studyModules', support: 'supportRequests' }[operation],
+      {
+        profile: 'learnerProfile',
+        modules: 'studyModules',
+        progress: 'studyProgress',
+        support: 'supportRequests',
+      }[operation],
     );
     const id = learnerIdSchema.safeParse(args.learnerId);
     if (!id.success) throw new LabError('BAD_USER_INPUT');
@@ -150,6 +163,7 @@ export const resolvers = {
     },
     learnerProfile: read('profile'),
     studyModules: read('modules'),
+    studyProgress: read('progress'),
     supportRequests: read('support'),
   },
   Mutation: {

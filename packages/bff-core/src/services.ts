@@ -2,6 +2,7 @@ import type {
   LearnerProfileTransport,
   SessionContextTransport,
   StudyModuleTransport,
+  StudyProgressItemTransport,
   SupportRequestTransport,
   CreateSupportRequestBody,
 } from '@lab/validation';
@@ -25,6 +26,18 @@ function mapModule(row: StudyModuleTransport) {
     credits: row.credit_value,
     delivery: row.delivery,
     enrolmentStatus: row.enrolment_status,
+  };
+}
+function mapProgress(row: StudyProgressItemTransport) {
+  // The transport accepts larger non-negative counts than GraphQL Int.
+  // The REST schema already enforces submitted <= total.
+  if (row.assessments_total > 2147483647) throw new LabError('INVALID_RESPONSE');
+  return {
+    moduleId: row.module_id,
+    percentComplete: row.percent_complete,
+    assessmentsSubmitted: row.assessments_submitted,
+    assessmentsTotal: row.assessments_total,
+    lastActivityAt: row.last_activity_at,
   };
 }
 function mapSupport(row: SupportRequestTransport) {
@@ -135,6 +148,10 @@ export function createServices(deps: Dependencies, caller: Caller) {
     async modules(id: string) {
       requireAssignment(id);
       return forLearner(id, await client.modules(id)).items.map(mapModule);
+    },
+    async progress(id: string) {
+      requireAssignment(id);
+      return forLearner(id, await client.progress(id)).items.map(mapProgress);
     },
     async support(id: string) {
       requireAssignment(id);

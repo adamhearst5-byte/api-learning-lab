@@ -4,7 +4,12 @@ import express, { type ErrorRequestHandler } from 'express';
 import { verifyLocalLabel } from '@lab/local-apis';
 import { LabError, type Audience, type Transport } from '@lab/bff-core';
 
-const routes: Audience[] = ['learner-context-api', 'module-catalogue-api', 'support-request-api'];
+const routes: Audience[] = [
+  'learner-context-api',
+  'module-catalogue-api',
+  'study-progress-api',
+  'support-request-api',
+];
 
 // Loopback teaching proxy. The BFF controls destinations. The REST handler
 // still enforces route-specific scopes, channel rules and state transitions.

@@ -1,7 +1,7 @@
 import { stages } from './stages';
 
 const operations =
-  'ReadProfile ReadProgramme ReadModules LearnerOverview Notifications CreateRequest UpdateRequest EscalateRequest CloseRequest OpenSession AdviserSession CloseSession learnerProfile studyModules supportRequests notifications session createSupportRequest updateSupportRequest escalateSupportRequest closeSupportRequest openSession closeSession query mutation'.split(
+  'ReadProfile ReadProgramme ReadModules LearnerOverview Notifications CreateRequest UpdateRequest EscalateRequest CloseRequest OpenSession AdviserSession CloseSession learnerProfile studyModules studyProgress supportRequests notifications session createSupportRequest updateSupportRequest escalateSupportRequest closeSupportRequest openSession closeSession query mutation'.split(
     ' ',
   );
 const codes =
@@ -13,10 +13,11 @@ const decisions =
     ' ',
   );
 const scopes =
-  'portal.read portal.write learner-context.read learner-context.write module-catalogue.read support-request.read support-request.write'.split(
+  'portal.read portal.write learner-context.read learner-context.write module-catalogue.read study-progress.read support-request.read support-request.write'.split(
     ' ',
   );
-const audiences = 'learner-context-api module-catalogue-api support-request-api'.split(' ');
+const audiences =
+  'learner-context-api module-catalogue-api study-progress-api support-request-api'.split(' ');
 export function isId(value: unknown): value is string {
   return typeof value === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value);
 }
@@ -30,7 +31,7 @@ function route(path?: string) {
   if (!path) return;
   const template = path.replace(/^\/(learners|support-requests|sessions)\/[^/]+/, '/$1/:id');
   if (
-    /^\/(graphql|learners\/:id\/(profile|modules|support-requests)|sessions(\/:id(\/close)?)?|support-requests(\/:id(\/(notifications|close|escalate))?)?)$/.test(
+    /^\/(graphql|learners\/:id\/(profile|modules|progress|support-requests)|sessions(\/:id(\/close)?)?|support-requests(\/:id(\/(notifications|close|escalate))?)?)$/.test(
       template,
     )
   )

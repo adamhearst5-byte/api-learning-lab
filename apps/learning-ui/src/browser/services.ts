@@ -3,11 +3,14 @@ import {
   createLabStore,
   createLearnerContextApi,
   createModuleCatalogueApi,
+  createStudyProgressApi,
   createSupportRequestApi,
   LEARNER_CONTEXT_AUDIENCE,
   LEARNER_CONTEXT_SCOPES,
   MODULE_CATALOGUE_AUDIENCE,
   MODULE_CATALOGUE_SCOPES,
+  STUDY_PROGRESS_AUDIENCE,
+  STUDY_PROGRESS_SCOPES,
   SUPPORT_REQUEST_AUDIENCE,
   SUPPORT_REQUEST_SCOPES,
   type VerifiedToken,
@@ -26,6 +29,7 @@ function register(audience: string, scopes: Record<string, string>) {
 }
 register(LEARNER_CONTEXT_AUDIENCE, LEARNER_CONTEXT_SCOPES);
 register(MODULE_CATALOGUE_AUDIENCE, MODULE_CATALOGUE_SCOPES);
+register(STUDY_PROGRESS_AUDIENCE, STUDY_PROGRESS_SCOPES);
 register(SUPPORT_REQUEST_AUDIENCE, SUPPORT_REQUEST_SCOPES);
 
 export function browserServices(traces: TraceCollector): Dependencies {
@@ -41,6 +45,7 @@ export function browserServices(traces: TraceCollector): Dependencies {
   const services = {
     [LEARNER_CONTEXT_AUDIENCE]: createLearnerContextApi(dependencies()),
     [MODULE_CATALOGUE_AUDIENCE]: createModuleCatalogueApi(dependencies()),
+    [STUDY_PROGRESS_AUDIENCE]: createStudyProgressApi(dependencies()),
     [SUPPORT_REQUEST_AUDIENCE]: createSupportRequestApi(dependencies()),
   };
   const getToken = createTokenService(async (audience, scope) => {

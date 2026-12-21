@@ -1,9 +1,6 @@
 // Study Progress API: how far a learner has got through each module.
 //
-// This API is complete and running. What does NOT exist yet is any code in
-// the Learning BFF that calls it. Building that integration, end to end, is
-// the Phase 17 exercise. Everything you need to know about the contract is
-// in this file and in the schemas in @lab/validation.
+// The Phase 17 reference solution connects this route to the studyProgress field.
 
 import { learnerIdSchema, type StudyProgressTransport } from '@lab/validation';
 import { json } from '../http';

@@ -1,0 +1,36 @@
+.study-progress {
+  padding: 22px;
+  margin-bottom: 24px;
+}
+.study-progress h2 {
+  margin-bottom: 6px;
+}
+.study-progress ul {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(238px, 100%), 1fr));
+  gap: 14px;
+}
+.study-progress li {
+  border-radius: 12px;
+  padding: 16px;
+  background: #f6f7fd;
+  overflow-wrap: anywhere;
+}
+.study-progress li div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.study-progress li b {
+  color: var(--purple);
+}
+.study-progress progress {
+  width: 100%;
+  display: block;
+  accent-color: var(--purple);
+  margin: 10px 0;
+}

@@ -39,6 +39,15 @@ interface Result {
     notifications?: { kind: string }[];
     learnerProfile?: { displayName: string };
     studyModules?: { credits: number }[] | null;
+    studyProgress?:
+      | {
+          moduleId: string;
+          percentComplete: number;
+          assessmentsSubmitted: number;
+          assessmentsTotal: number;
+          lastActivityAt: string | null;
+        }[]
+      | null;
     supportRequests?: { requestId: string }[];
     createSupportRequest?: { requestId: string; openedBy: string };
   };
@@ -49,6 +58,7 @@ async function launch(t: TestContext, send?: Transport) {
     for (const name of [
       'learner-context-api',
       'module-catalogue-api',
+      'study-progress-api',
       'support-request-api',
     ] as const) {
       origins.set(name, await listen(t, createHost(name, verifyLocalLabel)));
@@ -145,12 +155,73 @@ it('keeps service diagnostics and response bodies outside the GraphQL error', as
   assert.doesNotMatch(JSON.stringify(body), /private service detail|stacktrace/);
 });
 
-it('leaves the progress integration out of the GraphQL schema', async (t) => {
-  const run = await launch(t, async () => {
-    throw new Error();
+const progress = (id: string) => `{ studyProgress(learnerId:"${id}") {
+    moduleId percentComplete assessmentsSubmitted assessmentsTotal lastActivityAt
+} }`;
+for (const mode of ['direct', 'gateway'] as const) {
+  it('maps the progress contract and traces a redacted ' + mode + ' call', async (t) => {
+    const run = await traced(t, mode);
+    const { result, events } = await run(progress('learner-001'), 'LEARNING_PORTAL', 'reader');
+    assert.equal(result.errors, undefined);
+    assert.deepEqual(result.data?.studyProgress?.[0], {
+      moduleId: 'module-ts-101',
+      percentComplete: 65,
+      assessmentsSubmitted: 2,
+      assessmentsTotal: 3,
+      lastActivityAt: '2026-01-14T16:05:00.000Z',
+    });
+    const sent = events.find((e) => e.stage === 13 && e.operation === 'studyProgress');
+    assert.equal(sent?.target, 'study-progress-api');
+    assert.equal(sent?.safeInput.path, '/learners/:id/progress');
+    assert.equal(
+      events.some((e) => e.stage === 14),
+      mode === 'gateway',
+    );
+    assert.equal(
+      events.some((e) => e.safeInput.scope === 'study-progress.read'),
+      true,
+    );
+    assert.doesNotMatch(JSON.stringify(events), /learner-001|demo-progress|module-ts-101/);
+    assert.deepEqual((await run(progress('learner-003'))).result.data?.studyProgress, []);
+    const inactive = (await run(progress('learner-002'))).result.data?.studyProgress?.[1];
+    assert.equal(inactive?.percentComplete, 0);
+    assert.equal(inactive?.lastActivityAt, null);
+    const denied = await run(progress('learner-002'), 'LEARNING_PORTAL', 'reader');
+    assert.equal(denied.result.data?.studyProgress, null);
+    assert.equal(denied.result.errors?.[0]?.extensions.code, 'FORBIDDEN');
+    assert.equal(
+      denied.events.some((e) => e.stage >= 10 && e.stage <= 17),
+      false,
+    );
   });
-  const { body } = await run('{studyProgress(learnerId:"learner-001"){percentComplete}}');
-  assert.equal(body.errors?.[0]?.extensions.code, 'GRAPHQL_VALIDATION_FAILED');
+}
+
+it('rejects malformed progress and mismatched ownership without erasing the catalogue', async (t) => {
+  const item = {
+    module_id: 'module-ts-101',
+    percent_complete: 65,
+    assessments_submitted: 2,
+    assessments_total: 3,
+    last_activity_at: null,
+  };
+  let payload: unknown;
+  const run = await launch(t, async (name) => ({
+    status: 200,
+    body: name === 'study-progress-api' ? payload : { learner_id: 'learner-001', items: [] },
+  }));
+  for (payload of [
+    { learner_id: 'learner-002', items: [item] },
+    { learner_id: 'learner-001', items: [{ ...item, percent_complete: 101 }] },
+    { learner_id: 'learner-001', items: [{ ...item, assessments_submitted: 4 }] },
+    { learner_id: 'learner-001', items: [{ ...item, assessments_total: 2147483648 }] },
+  ]) {
+    const { body } = await run(
+      '{ studyModules(learnerId:"learner-001"){ title } studyProgress(learnerId:"learner-001"){percentComplete} }',
+    );
+    assert.deepEqual(body.data?.studyModules, []);
+    assert.equal(body.data?.studyProgress, null);
+    assert.equal(body.errors?.[0]?.extensions.code, 'INVALID_RESPONSE');
+  }
 });
 
 it('keeps a successful sibling field when the catalogue returns an invalid body', async (t) => {
@@ -291,6 +362,7 @@ async function traced(t: TestContext, mode: 'direct' | 'gateway' | 'retry' | 'li
   for (const name of [
     'learner-context-api',
     'module-catalogue-api',
+    'study-progress-api',
     'support-request-api',
   ] as const)
     origins.set(name, await listen(t, createHost(name, verifyLocalLabel, traces)));

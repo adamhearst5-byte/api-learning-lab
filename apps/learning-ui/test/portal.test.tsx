@@ -15,7 +15,7 @@ const profile = {
   email: 'learner@study.example',
   status: 'active',
 };
-const data = { learnerProfile: profile, studyModules: [], supportRequests: [] };
+const data = { learnerProfile: profile, studyModules: [], studyProgress: [], supportRequests: [] };
 const reply = (body: unknown) => Response.json(body);
 beforeEach(() => {
   vi.stubGlobal('scrollTo', vi.fn());
@@ -64,6 +64,7 @@ it('shows loading then empty states and resets the account cache, activity and w
   expect(screen.getByRole('status').textContent).toMatch(/Loading/);
   await screen.findByText('Fictional learner');
   expect(screen.getByText('No modules for this learner.')).toBeTruthy();
+  expect(screen.getByText('No study progress recorded yet.')).toBeTruthy();
   expect(screen.getByText('No support requests yet.')).toBeTruthy();
   expect(screen.getByText('New request')).toBeTruthy();
   const id = usePortal.getState().activity[0]?.id;
@@ -81,8 +82,8 @@ it('shows loading then empty states and resets the account cache, activity and w
 it('keeps usable fields visible and explains all errors with their correlation ID', async () => {
   vi.stubGlobal('fetch', async () =>
     reply({
-      data: { ...data, studyModules: null, supportRequests: null },
-      errors: ['studyModules', 'supportRequests'].map((key) => ({
+      data: { ...data, studyModules: null, studyProgress: null, supportRequests: null },
+      errors: ['studyModules', 'studyProgress', 'supportRequests'].map((key) => ({
         message: 'Unavailable',
         path: [key],
         extensions: { code: 'TIMEOUT', correlationId: 'action-123' },
@@ -94,6 +95,9 @@ it('keeps usable fields visible and explains all errors with their correlation I
   const alert = screen.getByRole('alert');
   expect(alert.textContent).toContain('studyModules');
   expect(alert.textContent).toContain('supportRequests');
+  expect(alert.textContent).toContain('studyProgress');
+  expect(screen.getByText(/Study progress unavailable/)).toBeTruthy();
+  expect(screen.queryByText('No study progress recorded yet.')).toBeNull();
   expect(alert.textContent).toContain('action-123');
   expect(screen.queryByText('No modules for this learner.')).toBeNull();
 });
@@ -255,4 +259,33 @@ it('keeps browser stages when the server trace has expired and skips trace reads
   expect(screen.getByText(/no server log/)).toBeTruthy();
   expect(send).toHaveBeenCalledTimes(2);
   await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+});
+
+it('shows progress independently of module titles and preserves a null activity date', async () => {
+  vi.stubGlobal('fetch', async () =>
+    reply({
+      data: {
+        ...data,
+        studyModules: null,
+        studyProgress: [
+          {
+            __typename: 'StudyProgress',
+            moduleId: 'module-sec-202',
+            percentComplete: 0,
+            assessmentsSubmitted: 0,
+            assessmentsTotal: 2,
+            lastActivityAt: null,
+          },
+        ],
+      },
+      errors: [{ message: 'Unavailable', path: ['studyModules'], extensions: { code: 'TIMEOUT' } }],
+    }),
+  );
+  render(<Portal />);
+  await screen.findByText('No activity yet');
+  expect(screen.getByRole('progressbar', { name: 'module-sec-202' }).getAttribute('value')).toBe(
+    '0',
+  );
+  expect(screen.getByText('0 of 2 assessments submitted')).toBeTruthy();
+  expect(screen.getByText('Modules unavailable.')).toBeTruthy();
 });

@@ -10,6 +10,9 @@ query LearnerOverview($id: ID!) {
   studyModules(learnerId: $id) {
     moduleId title credits level delivery enrolmentStatus
   }
+  studyProgress(learnerId: $id) {
+    moduleId percentComplete assessmentsSubmitted assessmentsTotal lastActivityAt
+  }
   supportRequests(learnerId: $id) { ...RequestInfo }
 }
 
