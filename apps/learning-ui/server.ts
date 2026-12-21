@@ -7,7 +7,7 @@ const server = await createServer({
     host: '127.0.0.1',
     port: 5173,
     strictPort: true,
-    proxy: { '/graphql': 'http://127.0.0.1:4100' },
+    proxy: { '/learning/traces': 'http://127.0.0.1:4100', '/graphql': 'http://127.0.0.1:4100' },
   },
 });
 await server.listen();

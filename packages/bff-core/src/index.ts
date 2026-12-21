@@ -84,20 +84,37 @@ export const typeDefs = `
 `;
 
 export function createContext(deps: Dependencies, caller: Caller) {
-  return { caller, services: createServices(deps, caller) };
+  caller.trace?.(6);
+  return { caller, deps };
 }
 export type Context = ReturnType<typeof createContext>;
 
-function authorise(caller: Caller, scope: string) {
-  if (!caller.scopes.includes(scope)) throw new LabError('FORBIDDEN');
+function authorise({ caller, deps }: Context, scope: string, operation: string) {
+  const allowed = caller.scopes.includes(scope);
+  caller.trace?.(9, {
+    operation,
+    scope,
+    decision: allowed ? 'allowed' : 'denied',
+    errorCode: allowed ? undefined : 'FORBIDDEN',
+  });
+  if (!allowed) throw new LabError('FORBIDDEN');
+  // Bind the field per resolver. Sibling promises can run concurrently.
+  return createServices(deps, {
+    ...caller,
+    trace: (stage, details) => caller.trace?.(stage, { ...details, operation }),
+  });
 }
 
 function read(operation: 'profile' | 'modules' | 'support') {
   return (_root: unknown, args: { learnerId: string }, ctx: Context) => {
-    authorise(ctx.caller, 'portal.read');
+    const services = authorise(
+      ctx,
+      'portal.read',
+      { profile: 'learnerProfile', modules: 'studyModules', support: 'supportRequests' }[operation],
+    );
     const id = learnerIdSchema.safeParse(args.learnerId);
     if (!id.success) throw new LabError('BAD_USER_INPUT');
-    return ctx.services[operation](id.data);
+    return services[operation](id.data);
   };
 }
 
@@ -123,12 +140,12 @@ function ticketIds(args: TicketArgs) {
 export const resolvers = {
   Query: {
     session(_root: unknown, args: { sessionId: string }, ctx: Context) {
-      authorise(ctx.caller, 'portal.read');
-      return ctx.services.session(validated(sessionIdSchema, args.sessionId));
+      const services = authorise(ctx, 'portal.read', 'session');
+      return services.session(validated(sessionIdSchema, args.sessionId));
     },
     notifications(_root: unknown, args: TicketArgs, ctx: Context) {
-      authorise(ctx.caller, 'portal.read');
-      return ctx.services.notifications(...ticketIds(args));
+      const services = authorise(ctx, 'portal.read', 'notifications');
+      return services.notifications(...ticketIds(args));
     },
     learnerProfile: read('profile'),
     studyModules: read('modules'),
@@ -136,39 +153,39 @@ export const resolvers = {
   },
   Mutation: {
     openSession(_root: unknown, args: { learnerId: string }, ctx: Context) {
-      authorise(ctx.caller, 'portal.write');
-      return ctx.services.openSession(validated(learnerIdSchema, args.learnerId));
+      const services = authorise(ctx, 'portal.write', 'openSession');
+      return services.openSession(validated(learnerIdSchema, args.learnerId));
     },
     closeSession(_root: unknown, args: { sessionId: string }, ctx: Context) {
-      authorise(ctx.caller, 'portal.write');
-      return ctx.services.closeSession(validated(sessionIdSchema, args.sessionId));
+      const services = authorise(ctx, 'portal.write', 'closeSession');
+      return services.closeSession(validated(sessionIdSchema, args.sessionId));
     },
     updateSupportRequest(_root: unknown, args: TicketArgs & { input: unknown }, ctx: Context) {
-      authorise(ctx.caller, 'portal.write');
-      return ctx.services.change(
+      const services = authorise(ctx, 'portal.write', 'updateSupportRequest');
+      return services.change(
         ...ticketIds(args),
         'update',
         validated(updateSupportRequestBodySchema, args.input),
       );
     },
     escalateSupportRequest(_root: unknown, args: TicketArgs & { reason: string }, ctx: Context) {
-      authorise(ctx.caller, 'portal.write');
-      return ctx.services.change(
+      const services = authorise(ctx, 'portal.write', 'escalateSupportRequest');
+      return services.change(
         ...ticketIds(args),
         'escalate',
         validated(escalateSupportRequestBodySchema, { reason: args.reason }),
       );
     },
     closeSupportRequest(_root: unknown, args: TicketArgs & { resolution: string }, ctx: Context) {
-      authorise(ctx.caller, 'portal.write');
-      return ctx.services.change(
+      const services = authorise(ctx, 'portal.write', 'closeSupportRequest');
+      return services.change(
         ...ticketIds(args),
         'close',
         validated(closeSupportRequestBodySchema, { resolution: args.resolution }),
       );
     },
     createSupportRequest(_root: unknown, { input, idempotencyKey }: CreateArgs, ctx: Context) {
-      authorise(ctx.caller, 'portal.write');
+      const services = authorise(ctx, 'portal.write', 'createSupportRequest');
       // The adviser comes from the verified caller, never the mutation input.
       const body = createSupportRequestBodySchema.safeParse({
         learner_id: input.learnerId,
@@ -179,7 +196,7 @@ export const resolvers = {
       });
       if (!body.success || !/^[A-Za-z0-9-]{8,64}$/.test(idempotencyKey))
         throw new LabError('BAD_USER_INPUT');
-      return ctx.services.create(body.data, idempotencyKey);
+      return services.create(body.data, idempotencyKey);
     },
   },
 };

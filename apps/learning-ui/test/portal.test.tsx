@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Portal } from '../src/Portal';
-import { portalClient, usePortal } from '../src/client';
+import { recordModuleView, portalClient, usePortal } from '../src/client';
 import { LearnerOverviewDocument } from '../src/generated/portal';
 import { Recovery } from '../src/common';
 
@@ -40,6 +40,9 @@ it('sends an adviser grant and action ID to GraphQL, records safe metadata and r
   expect(headers.get('x-channel')).toBe('LEARNING_PORTAL');
   const id = headers.get('x-correlation-id');
   expect(id).toBeTruthy();
+  const sessionKey = headers.get('x-lab-session');
+  expect(sessionKey).toBeTruthy();
+  expect(JSON.stringify(usePortal.getState())).not.toContain(sessionKey!);
   const history = usePortal.getState().activity;
   expect(history[0]).toMatchObject({ id, name: 'LearnerOverview', status: 200 });
   expect(JSON.stringify(history)).not.toMatch(/demo-adviser|learner@/);
@@ -176,4 +179,79 @@ it('retains the key on an explicit create retry and replaces it after an edit', 
   await submit();
   expect(keys).toHaveLength(3);
   expect(keys[2]).not.toBe(keys[1]);
+});
+
+function modal() {
+  vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(function (
+    this: HTMLDialogElement,
+  ) {
+    this.open = true;
+  });
+  vi.spyOn(HTMLDialogElement.prototype, 'close').mockImplementation(function (
+    this: HTMLDialogElement,
+  ) {
+    this.open = false;
+  });
+}
+
+it('merges session evidence, steps to a failure, and separates REST and GraphQL results', async () => {
+  modal();
+  const send = vi.fn<typeof fetch>().mockImplementation(async (url, options) => {
+    if (url === '/graphql')
+      return reply({ data, errors: [{ extensions: { code: 'FORBIDDEN' }, message: 'Denied' }] });
+    const action = usePortal.getState().activity[0]!;
+    expect(String(url)).toBe('/learning/traces/' + action.id);
+    expect(new Headers(options?.headers).get('x-lab-session')).toBe(
+      new Headers(send.mock.calls[0]?.[1]?.headers).get('x-lab-session'),
+    );
+    const requestId = crypto.randomUUID();
+    const { event } = await import('@lab/request-tracing');
+    return reply({
+      events: [
+        event(action.id, 13, {
+          requestId,
+          target: 'module-catalogue-api',
+          method: 'GET',
+          path: '/learners/learner-001/modules',
+        }),
+        event(action.id, 15, { requestId, statusCode: 403, errorCode: 'insufficient_scope' }),
+        event(action.id, 18, { operation: 'studyModules', errorCode: 'FORBIDDEN' }),
+      ],
+      truncated: false,
+    });
+  });
+  vi.stubGlobal('fetch', send);
+  render(<Portal />);
+  await screen.findByText('Fictional learner');
+  await userEvent.click(screen.getByRole('button', { name: 'API activity' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'First failure · 15' }));
+  expect(screen.getByText(/Stage 15 of 22/)).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Next stage' }));
+  expect(screen.getByText(/Direct routing bypassed/)).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'HTTP inspector' }));
+  expect(screen.getByText(/GraphQL errors · studyModules FORBIDDEN/)).toBeTruthy();
+  expect(screen.getByText(/HTTP 403 · REST insufficient_scope/)).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+  expect(send).toHaveBeenCalledTimes(2);
+});
+
+it('keeps browser stages when the server trace has expired and skips trace reads on a cache hit', async () => {
+  modal();
+  const send = vi
+    .fn<typeof fetch>()
+    .mockImplementation(async (url) =>
+      url === '/graphql' ? reply({ data }) : new Response(null, { status: 404 }),
+    );
+  vi.stubGlobal('fetch', send);
+  render(<Portal />);
+  await screen.findByText('Fictional learner');
+  await userEvent.click(screen.getByRole('button', { name: 'API activity' }));
+  await screen.findByText(/trace unavailable or expired/);
+  expect(usePortal.getState().activity[0]?.events.map((e) => e.stage)).toEqual([1, 2, 3, 21, 22]);
+  await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+  act(() => recordModuleView());
+  await userEvent.click(screen.getByRole('button', { name: 'API activity' }));
+  expect(screen.getByText(/no server log/)).toBeTruthy();
+  expect(send).toHaveBeenCalledTimes(2);
+  await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
 });

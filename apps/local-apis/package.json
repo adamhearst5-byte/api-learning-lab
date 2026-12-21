@@ -6,7 +6,8 @@
   "exports": "./src/index.ts",
   "dependencies": {
     "@lab/fictional-api-core": "0.1.0",
-    "express": "5.3.0"
+    "express": "5.3.0",
+    "@lab/request-tracing": "0.1.0"
   },
   "devDependencies": {
     "@types/express": "5.0.6"

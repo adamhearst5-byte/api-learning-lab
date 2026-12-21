@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
-import { ApolloProvider, useMutation, useQuery } from '@apollo/client/react';
+import { event } from '@lab/request-tracing';
+import { ActivityLog, openActivity } from './ActivityLog';
+import { useMemo, useState, useEffect } from 'react';
+import { ApolloProvider, useApolloClient, useMutation, useQuery } from '@apollo/client/react';
 import {
   Activity,
   BookOpen,
@@ -25,35 +27,13 @@ import {
   AdviserSessionDocument,
   type LearnerOverviewQuery,
 } from './generated/portal';
-import { portalClient, usePortal, type Role } from './client';
+import { recordModuleView, portalClient, usePortal, type Role } from './client';
 import { Failure, Recovery, Dialog } from './common';
 import { Requests } from './Requests';
 import { Campus } from './Campus';
 
-function ActivityLog({ dismiss }: { dismiss: () => void }) {
-  const history = usePortal((s) => s.activity);
-  return (
-    <Dialog title="API activity" onClose={dismiss}>
-      <p>Latest GraphQL calls for this account. Cached views make no new call.</p>
-      {!history.length && <p>No completed requests yet.</p>}
-      {history.map((entry) => (
-        <article className="call" key={entry.id}>
-          <strong>{entry.name}</strong>
-          <span>
-            HTTP {entry.status ?? 'unavailable'} · {entry.duration} ms
-          </span>
-          {entry.errors.length > 0 && <div role="alert">{entry.errors.join(', ')}</div>}
-          <small>Correlation ID</small>
-          <code>{entry.id}</code>
-        </article>
-      ))}
-    </Dialog>
-  );
-}
-
 function Nav() {
   const { role, setRole } = usePortal();
-  const [show, setShow] = useState(false);
   return (
     <nav aria-label="Portal">
       <div className="wrap nav">
@@ -66,7 +46,7 @@ function Nav() {
           Study Support
         </div>
         <span className="env">Local simulation</span>
-        <button className="activity" aria-label="API activity" onClick={() => setShow(true)}>
+        <button className="activity" aria-label="API activity" onClick={openActivity}>
           <Activity />
           API activity
         </button>
@@ -83,7 +63,6 @@ function Nav() {
             <option value="reader">Read-only adviser</option>
           </select>
         </label>
-        {show && <ActivityLog dismiss={() => setShow(false)} />}
       </div>
     </nav>
   );
@@ -161,10 +140,12 @@ function Profile({ profile }: { profile: LearnerOverviewQuery['learnerProfile'] 
 }
 
 function Modules({ items }: { items: LearnerOverviewQuery['studyModules'] }) {
+  const client = useApolloClient();
+  const learner = usePortal((s) => s.learner);
   const [filter, setFilter] = useState('all');
-  const [moduleId, choose] = useState<string>();
+  const [selected, choose] = useState<NonNullable<typeof items>[number]>();
   const filtered = items?.filter((item) => filter === 'all' || item.enrolmentStatus === filter);
-  const selected = items?.find((item) => item.moduleId === moduleId);
+
   return (
     <section className="panel modules">
       <header>
@@ -199,7 +180,15 @@ function Modules({ items }: { items: LearnerOverviewQuery['studyModules'] }) {
             <button
               className="row module"
               key={item.moduleId}
-              onClick={() => choose(item.moduleId)}
+              onClick={() => {
+                const view = client.readQuery({
+                  query: LearnerOverviewDocument,
+                  variables: { id: learner },
+                });
+                const cached = view?.studyModules?.find((row) => row.moduleId === item.moduleId);
+                if (cached) recordModuleView();
+                choose(cached ?? item);
+              }}
             >
               <span className="course-icon">
                 <Icon />
@@ -258,7 +247,6 @@ function Dashboard() {
     fetchPolicy: 'cache-and-network',
     nextFetchPolicy: 'cache-first',
   });
-  const [show, setShow] = useState(false);
   const last = activity[0];
   return (
     <main className="wrap">
@@ -311,25 +299,45 @@ function Dashboard() {
         )
       )}
       {last && (
-        <button className="latest" onClick={() => setShow(true)}>
+        <button className="latest" onClick={openActivity}>
           <Activity />
           <span>Latest API call</span>
           <code>{last.name}</code>
           <span className={last.errors.length ? 'warning' : 'ok'}>
             {!last.errors.length && <CircleCheck />}
-            {last.errors[0] ?? 'HTTP ' + last.status}
+            {last.cached ? 'Cache hit' : (last.errors[0] ?? 'HTTP ' + last.status)}
           </span>
           <small>{last.duration} ms</small>
           <ChevronRight />
         </button>
       )}
-      {show && <ActivityLog dismiss={() => setShow(false)} />}
     </main>
   );
 }
 
 export function Portal() {
-  const { role, learner } = usePortal();
+  const { role, learner, activity } = usePortal();
+  useEffect(() => {
+    // Include every call in a batched commit. A React render may cover several fields.
+    if (activity.some((a) => a.events.at(-1)?.stage !== 22)) {
+      usePortal.setState((state) => ({
+        activity: state.activity.map((a) =>
+          activity.includes(a) && a.events.at(-1)?.stage !== 22
+            ? {
+                ...a,
+                events: [
+                  ...a.events,
+                  event(a.id, 22, {
+                    operation: a.name,
+                    decision: a.events.at(-1)?.safeOutput.decision,
+                  }),
+                ],
+              }
+            : a,
+        ),
+      }));
+    }
+  }, [activity]);
   const client = useMemo(() => portalClient(role), [role]);
   return (
     <ApolloProvider client={client} key={role}>
@@ -337,6 +345,7 @@ export function Portal() {
       <Recovery key={learner}>
         <Dashboard />
       </Recovery>
+      <ActivityLog />
     </ApolloProvider>
   );
 }

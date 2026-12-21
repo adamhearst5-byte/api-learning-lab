@@ -15,14 +15,22 @@ export function createTokenService(issue: IssueToken, nowMs: () => number) {
     audience: string,
     scope: string,
     rejected?: string,
+    report?: (decision: string) => void,
   ): Promise<string> {
     const key = JSON.stringify([audience, scope]);
     // A late 401 must not evict a newer grant installed by another request.
     if (rejected !== undefined && cached.get(key)?.accessToken === rejected) cached.delete(key);
     const grant = cached.get(key);
-    if (grant && grant.expiresAtMs > nowMs() + 5000) return grant.accessToken;
+    if (grant && grant.expiresAtMs > nowMs() + 5000) {
+      report?.('reused');
+      return grant.accessToken;
+    }
     const existing = pending.get(key);
-    if (existing) return existing;
+    if (existing) {
+      report?.('shared');
+      return existing;
+    }
+    report?.(rejected !== undefined || grant ? 'renewed' : 'acquired');
 
     const refresh = issue(audience, scope)
       .then((next) => {

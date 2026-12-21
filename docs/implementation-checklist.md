@@ -60,9 +60,15 @@ Study Progress remains available through REST only for the Phase 17 exercise.
 - [x] Test loading, empty and partial results, render recovery, failed requests and idempotency keys with Vitest and Testing Library
 - [x] Exercise desktop and mobile layouts with both direct and gateway routing. Verify the local simulation label and read-only controls
 
-## Phases 6 to 8 — planned tracing and identity exercises
+## Phase 6 — request timeline and HTTP inspector
 
-- [ ] **6** Follow one correlation ID from the portal through all active hops and back. Verify redaction, request IDs and skipped stages
+- [x] [Trace a failed lookup](trace-a-request.md) by correlation ID and compare the browser, BFF, gateway and REST evidence
+- [x] Distinguish skipped and unavailable stages, cached views, parallel fields and read retries
+- [x] Verify trace access by account and session, event redaction, expiry, eviction and size limits
+- [x] Verify desktop and mobile navigation and compare REST errors with GraphQL errors and HTTP status
+
+## Phases 7 and 8 — planned identity and debugging exercises
+
 - [ ] **7A** Run the account-free PKCE simulation. Test the inbound gateway, BFF signature and claims verification, scope checks and learner access
 - [ ] **7B** Test application grants through the downstream gateway, including key rotation, expiry, wrong audience and parallel acquisition
 - [ ] **7C** In the optional local MSAL workshop, verify account selection, silent acquisition, interaction recovery and sign-out with an isolated test identity. Keep this separate from CI

@@ -4,7 +4,7 @@
 
 All advisers, learners, organisations, services and records are invented. Public technology names refer to the tools being taught. Use synthetic data throughout.
 
-**Runnable today.** `npm run dev` starts the React portal, the GraphQL backend-for-frontend (BFF) and four REST listeners on loopback. Bruno can call them directly. The BFF uses local labels and calls three services directly or through the optional downstream gateway. [Try the first query](first-graphql-request.md). The portal shows browser activity. The full learning trace, inbound gateway, signed tokens and MSAL integration are planned. Study Progress stays REST-only until the learner's Phase 17 exercise.
+**Runnable today.** `npm run dev` starts the React portal, the GraphQL backend-for-frontend (BFF) and four REST listeners on loopback. Bruno can call them directly. The BFF uses local labels and calls three services directly or through the optional downstream gateway. [Try the first query](first-graphql-request.md). Open **API activity** to [trace a request](trace-a-request.md). The inbound gateway, signed tokens and MSAL integration are planned. Study Progress stays REST-only until the learner's Phase 17 exercise.
 
 ## 0. Local environment assumptions
 
@@ -306,21 +306,22 @@ simulated (true for each simulated step, including local identity simulations)
 
 ### How events are published and read
 
-1. Each service builds events through one function in `request-tracing`. That function is the only way to create an event, and it redacts as it builds.
-2. Services send events to a collector over the backend network. The collector's write endpoint is not routed by Nginx, so the browser cannot post fake events.
-3. The collector keeps a bounded in-memory buffer: a fixed number of traces, a fixed size per event, and a short expiry. It cannot grow without limit.
-4. The UI reads `GET /learning/traces/{traceId}` through Nginx and the inbound gateway.
-5. Browser stages (1 to 3, 21 and 22) are recorded by an Apollo Link in the UI and merged with the server stages by `traceId`.
+**Local Phase 6 implementation**
 
-Simplifications, each labelled in the lab:
+1. The portal assigns each GraphQL operation a UUID. A mutation and a follow-up query have separate entries. The browser records stages 1–3 and 21 in Apollo Link, then records stage 22 after React commits an activity update. A module detail cache hit has only local evidence.
+2. The BFF, optional downstream gateway and REST listeners exchange real HTTP requests in one Node process. They share a [bounded collector](../packages/request-tracing/src/store.ts). The next listener can join an outstanding hop once by matching both IDs. There is no trace write route.
+3. The collector stores at most 100 traces for five minutes each and 96 events per trace. It prunes expired entries on access and marks truncated traces. The [event builder](../packages/request-tracing/src/event.ts) restricts dynamic values to UUIDs, fixed vocabulary, route templates and bounded numbers.
+4. Vite proxies `GET /learning/traces/{traceId}` to the BFF. Reading requires the same recognised demo role and ephemeral `X-Lab-Session` UUID used for the operation. This header stays in memory and never enters trace events or downstream calls. Reloading or switching accounts rotates it. The response uses `Cache-Control: no-store`.
+5. The portal merges browser and server events by ID. Stage 4 represents the local Express entry. Stage 5 records the recognised label. Rejected anonymous requests leave no readable server trace. The local exercise uses simulated identity and the optional downstream proxy.
 
-- **The collector lives in the BFF container.** A real system would run a separate OpenTelemetry collector.
-- **Nginx cannot publish events.** It stamps the request with a start time and its own request ID; the gateway publishes the Nginx stage on its behalf and says so.
+**Planned container deployment**
+
+The collector will live in the BFF container with internal publishing only. Nginx and the inbound gateway will route reads. The gateway will record the edge observation from Nginx timing and request headers and label its source.
 
 ### Redaction
 
 - **Headers use an allowlist.** Only named safe headers are recorded. `Authorization` is always recorded as `Bearer [REDACTED]`. Cookies are never recorded.
-- **Bodies are size-capped** and passed through a field-name denylist (`token`, `secret`, `password`, `client_secret`, and similar).
+- **Bodies are omitted.** The local recorder projects counts, outcomes and known error codes. It excludes free text, raw arguments, operation aliases and arbitrary headers.
 - **Token inspection** uses synthetic claim summaries only. In the optional MSAL exercise record only the outcome and timing. Exclude account details, token material, raw claims, consent responses and authorisation codes. Use synthetic JWTs for offline inspection.
 - **Tests enforce it.** A test feeds the recorder a real-looking token and fails if any part of it comes out the other side.
 
@@ -332,7 +333,7 @@ Simplifications, each labelled in the lab:
 | Metrics | How much, how fast, how often? | Dashboards, alerts | `/metrics`, internal only |
 | Distributed traces | Where did time go across services? | Engineers | Explained, not implemented |
 | Audit logs | Who did what, for accountability? | Security, compliance | Explained, not implemented |
-| Learning trace events | What happened at each layer, and why does that layer exist? | Learner | Planned for Phase 6, teaching only |
+| Learning trace events | What happened at each layer, and why does that layer exist? | Learner | Available locally, teaching only |
 
 ---
 
@@ -371,7 +372,7 @@ Simplifications, each labelled in the lab:
 
 Two areas share one application and one navigation bar.
 
-- **`/portal`** — the Study Support Portal, the thing being studied. A collapsible drawer shows the live trace for the last action.
+- **`/portal`** — the Study Support Portal, the thing being studied. The API activity dialog shows recent actions and the trace for the selected operation.
 - **`/learn`** — the teaching area.
 
 | Route | Section | What you do there |

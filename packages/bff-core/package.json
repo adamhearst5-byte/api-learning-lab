@@ -7,6 +7,7 @@
   "dependencies": {
     "@lab/validation": "0.1.0",
     "@lab/fictional-api-core": "0.1.0",
-    "zod": "3.25.76"
+    "zod": "3.25.76",
+    "@lab/request-tracing": "0.1.0"
   }
 }

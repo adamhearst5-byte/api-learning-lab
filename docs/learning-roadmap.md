@@ -12,6 +12,7 @@ An adviser sees no modules. Is the learner missing, is their list empty, or did 
 2. Find `studyModules` in the [resolver](../packages/bff-core/src/index.ts). Follow it through the [service](../packages/bff-core/src/services.ts) and [client](../packages/bff-core/src/client.ts). Explain where the learner ID is checked and where `credit_value` becomes `credits`.
 3. Compare the two write requests in the GraphQL collection. Explain which call reaches the REST API and what prevents a repeated create from producing a second record.
 4. Read the [partial-result test](../apps/demo-bff/test/graphql.test.ts). Sketch a screen that preserves the support list when the module field fails.
+5. [Trace a request](trace-a-request.md) from the portal. Use the correlation ID to recover a failed lookup. Compare the direct, gateway and cached paths.
 
 The current launcher uses public demo labels. The exercises below describe the target curriculum. No account is needed for the core path. An isolated Microsoft Entra ID test tenant is optional for hands-on MSAL practice.
 

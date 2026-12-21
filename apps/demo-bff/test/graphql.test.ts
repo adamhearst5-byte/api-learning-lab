@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { TraceCollector, type Trace } from '@lab/request-tracing';
 import { createGateway } from '../src/gateway';
 import express from 'express';
 import { once } from 'node:events';
@@ -281,4 +283,146 @@ it('aborts a stalled response body after the REST deadline', async (t) => {
   const result = await run('{studyModules(learnerId:"learner-001"){title}}');
   assert.equal(result.body.errors?.[0]?.extensions.code, 'TIMEOUT');
   assert.ok(Date.now() - start >= 2850);
+});
+
+async function traced(t: TestContext, mode: 'direct' | 'gateway' | 'retry' | 'limited' = 'direct') {
+  const traces = new TraceCollector();
+  const origins = new Map<Audience, string>();
+  for (const name of [
+    'learner-context-api',
+    'module-catalogue-api',
+    'support-request-api',
+  ] as const)
+    origins.set(name, await listen(t, createHost(name, verifyLocalLabel, traces)));
+  const direct = httpTransport((name) => origins.get(name)!);
+  let send = direct;
+  if (mode === 'gateway' || mode === 'limited') {
+    const url = await listen(t, createGateway(direct, mode === 'limited' ? 0 : 240, traces));
+    send = httpTransport((name) => url + '/' + name);
+  }
+  if (mode === 'retry') {
+    let first = true;
+    send = async (name, req) => {
+      if (first) {
+        first = false;
+        return { status: 401, body: null };
+      }
+      return direct(name, req);
+    };
+  }
+  const { app, stop } = await createLocalBff(localDependencies(send), traces);
+  t.after(stop);
+  const url = await listen(t, app);
+  const session = randomUUID();
+  return async (query: string, channel = 'LEARNING_PORTAL', role = 'adviser') => {
+    const id = randomUUID();
+    const headers = { authorization: 'Bearer demo-' + role, 'x-lab-session': session };
+    const res = await fetch(url + '/graphql', {
+      method: 'POST',
+      headers: {
+        ...headers,
+        'x-channel': channel,
+        'x-correlation-id': id,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ query }),
+    });
+    const result = (await res.json()) as Result;
+    const read = (extra: Record<string, string> = {}, method = 'GET') =>
+      fetch(url + '/learning/traces/' + id, { headers: { ...headers, ...extra }, method });
+    const response = await read();
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    const trace = (await response.json()) as Trace;
+    assert.ok(trace.events.every((e) => e.correlationId === id));
+    assert.equal(trace.events.at(-1)?.stage, 20);
+    assert.equal(trace.events.at(-1)?.requestId, res.headers.get('x-request-id'));
+    return { read, result, events: trace.events, res, session };
+  };
+}
+const modulesQuery = '{ studyModules(learnerId:"learner-001"){ credits } }';
+
+it('restricts trace reads to the same synthetic account and session and exposes no write route', async (t) => {
+  const run = await traced(t);
+  const { read, events, session } = await run(modulesQuery);
+  assert.equal((await read({ authorization: '' })).status, 401);
+  assert.equal((await read({ authorization: 'Bearer demo-reader' })).status, 404);
+  assert.equal((await read({ 'x-lab-session': randomUUID() })).status, 404);
+  assert.equal((await read({ 'x-lab-session': '' })).status, 404);
+  assert.equal((await read({}, 'POST')).status, 404);
+  assert.ok(!JSON.stringify(events).includes(session));
+  assert.doesNotMatch(JSON.stringify(events), /demo-adviser|demo-modules/);
+  assert.equal(
+    events.some((e) => [14, 16].includes(e.stage)),
+    false,
+  );
+  assert.equal(
+    events.find((e) => e.stage === 15)?.requestId,
+    events.find((e) => e.stage === 13)?.requestId,
+  );
+  assert.equal(
+    (await run(modulesQuery)).events.find((e) => e.stage === 11)?.safeOutput.decision,
+    'reused',
+  );
+});
+it('joins parallel fields through the proxy without mixing request IDs or logging arbitrary operation names', async (t) => {
+  const run = await traced(t, 'gateway');
+  const { events } = await run(
+    'query SecretCanary { aliasCanary:studyModules(learnerId:"learner-001"){credits} learnerProfile(learnerId:"learner-001"){email} }',
+  );
+  assert.deepEqual(
+    [...new Set(events.map((e) => e.stage))].sort((a, b) => a - b),
+    Array.from({ length: 17 }, (_, i) => i + 4),
+  );
+  assert.doesNotMatch(JSON.stringify(events), /Canary|learner-001|@/);
+  for (const field of ['studyModules', 'learnerProfile']) {
+    const at = (stage: number) => events.find((e) => e.operation === field && e.stage === stage)!;
+    assert.equal(at(13).requestId, at(14).requestId);
+    assert.equal(at(15).requestId, at(14).nextRequestId);
+    assert.notEqual(at(15).requestId, at(13).requestId);
+    assert.equal(at(16).statusCode, 200);
+  }
+  assert.equal(new Set(events.map((e) => e.requestId)).size, 5);
+});
+it('distinguishes domain failures, field errors and HTTP success, and stops at denied scopes or bad documents', async (t) => {
+  const run = await traced(t);
+  const { events, res } = await run(write, 'OTHER');
+  assert.equal(res.status, 200);
+  assert.equal(events.find((e) => e.stage === 15)?.errorCode, 'channel_not_permitted');
+  assert.equal(events.find((e) => e.stage === 19)?.errorCode, 'FORBIDDEN');
+  const denied = await run(
+    'mutation {openSession(learnerId:"learner-001"){sessionId}}',
+    'LEARNING_PORTAL',
+    'reader',
+  );
+  assert.equal(denied.events.find((e) => e.stage === 9)?.errorCode, 'FORBIDDEN');
+  assert.equal(
+    denied.events.some((e) => e.stage >= 10 && e.stage <= 17),
+    false,
+  );
+  const invalid = await run('{ badField }');
+  assert.equal(invalid.events.find((e) => e.stage === 7)?.errorCode, 'GRAPHQL_VALIDATION_FAILED');
+  assert.equal(
+    invalid.events.some((e) => e.stage === 8),
+    false,
+  );
+});
+it('preserves each read attempt and records rate limiting before REST', async (t) => {
+  const retry = await traced(t, 'retry');
+  const { events } = await retry(modulesQuery);
+  const attempts = events.filter((e) => e.stage === 17);
+  assert.deepEqual(
+    attempts.map((e) => [e.attempt, e.statusCode]),
+    [
+      [1, 401],
+      [2, 200],
+    ],
+  );
+  assert.notEqual(attempts[0]?.requestId, attempts[1]?.requestId);
+  const limited = await traced(t, 'limited');
+  const denied = await limited(modulesQuery);
+  assert.equal(denied.events.find((e) => e.stage === 14)?.statusCode, 429);
+  assert.equal(
+    denied.events.some((e) => e.stage === 15),
+    false,
+  );
 });

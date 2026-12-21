@@ -25,7 +25,8 @@ The project is built in phases. Progress is tracked in [docs/implementation-chec
 | Workspace, tooling and CI (Phase 2) | Docker Compose and the one-command start |
 | Four local Express APIs and a Bruno collection (Phase 3) | The GitHub Pages demo |
 | Local GraphQL BFF and optional downstream gateway (Phase 4) | MSAL sign-in, identity provider and inbound gateway |
-| React and Apollo adviser portal (Phase 5) | Full 22-stage trace and inspector |
+| React and Apollo adviser portal (Phase 5) | Signed credentials and record permissions |
+| [22-stage timeline and HTTP inspector](docs/trace-a-request.md) (Phase 6) | Automated failure scenarios |
 
 ## Run the checks
 
@@ -36,7 +37,7 @@ npm ci
 npm run check
 ```
 
-`npm run check` generates typed GraphQL operations, runs ESLint, Prettier and strict TypeScript checks, executes 89 backend tests and 7 UI tests, then builds the portal. Run `npm run codegen` after changing the schema or the operations during development.
+`npm run check` generates typed GraphQL operations, runs ESLint, Prettier and strict TypeScript checks, executes 95 backend tests and 9 UI tests, then builds the portal. Run `npm run codegen` after changing the schema or the operations during development.
 
 ## Start the lab
 
@@ -44,7 +45,7 @@ From the repository root, run `npm run dev` after installation. Open [the local 
 
 1. Select **Start session**. Filter the modules or open a module to inspect its details.
 2. Choose **New request**. Create a fictional case, edit it, escalate it and close it. Reopen its details to see both notifications.
-3. Open **API activity** to compare the operation names, response codes, timing and correlation IDs. These are browser observations. Server trace events arrive in Phase 6.
+3. Open **API activity** and select **Try a missing learner**. Follow [Trace a request](docs/trace-a-request.md) to find the first failure and explain why HTTP 200 can contain field errors.
 4. End the session. Select `learner-003` to see the empty state. Switch accounts using the top-right menu to test read-only access. Changing accounts clears the portal cache and activity history.
 5. Press Ctrl+C to stop the lab. Restart to reset the in-memory records.
 

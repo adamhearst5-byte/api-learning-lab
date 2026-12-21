@@ -1,13 +1,16 @@
+import type { TraceCollector } from '@lab/request-tracing';
 import { randomUUID } from 'node:crypto';
 import express, { type ErrorRequestHandler, type Response } from 'express';
 import { errorResponse, type FictionalApi, type LabResponse } from '@lab/fictional-api-core';
 
 function send(res: Response, result: LabResponse) {
+  if (result.status >= 400)
+    res.locals.domainCode = (result.body as { error?: { code?: unknown } } | null)?.error?.code;
   res.status(result.status).set(result.headers).json(result.body);
 }
 
 /** Translate HTTP only. The core owns routing, permissions and business rules. */
-export function createHttpHost(api: FictionalApi) {
+export function createHttpHost(api: FictionalApi, traces?: TraceCollector) {
   const app = express();
   app.disable('x-powered-by');
   app.disable('etag');
@@ -20,6 +23,20 @@ export function createHttpHost(api: FictionalApi) {
     res.locals.requestId = id && /^[a-zA-Z0-9_-]{1,80}$/.test(id) ? id : randomUUID();
     res.set('x-request-id', res.locals.requestId);
     res.set('cache-control', 'no-store');
+    const trace = traces?.join(res.locals.correlationId, res.locals.requestId);
+    if (trace) {
+      const start = Date.now();
+      res.once('finish', () =>
+        trace(15, {
+          statusCode: res.statusCode,
+          errorCode: res.locals.domainCode,
+          durationMs: Date.now() - start,
+          method: req.method,
+          path: req.path,
+          headers: { authorization: req.get('authorization'), 'x-channel': req.get('x-channel') },
+        }),
+      );
+    }
     next();
   });
   app.use(express.json({ limit: '32kb', inflate: false }));
