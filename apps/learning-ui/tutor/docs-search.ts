@@ -2,7 +2,57 @@ import type { Source } from '../src/tutor/knowledge';
 
 // Never send chat text, code, trace data or credentials to the search provider.
 // Select the search term from our own catalogue, even for a follow-up question.
+const overview = 'https://learn.microsoft.com/en-us/entra/identity-platform/msal-overview';
+
+async function msalOverview(send: typeof fetch, topic: Source): Promise<Source[]> {
+  try {
+    const res = await send(overview, {
+      redirect: 'manual',
+      credentials: 'omit',
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!res.ok) return [];
+    const html = await res.text();
+    const paragraphs = Array.from(html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi), (m) =>
+      m[1]!
+        .replace(/<[^>]*>/g, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    );
+    const intro = paragraphs.find(
+      (t) => t.includes('Microsoft Authentication Library (MSAL)') && /token/i.test(t),
+    );
+    if (!intro) return [];
+    return [
+      {
+        id: 'doc-0',
+        title: 'Overview of the Microsoft Authentication Library (MSAL)',
+        text: intro.slice(0, 700),
+        file: overview,
+        page: topic.page,
+      },
+    ];
+  } catch {
+    return [];
+  }
+}
+
 export async function findDocs(send: typeof fetch, topic: Source): Promise<Source[]> {
+  const msal = /\bMSAL\b/i.test(topic.title);
+  const [guide, results] = await Promise.all([
+    msal ? msalOverview(send, topic) : [],
+    searchLearn(send, topic),
+  ]);
+  const related = msal
+    ? results.filter(
+        (r) =>
+          r.file !== guide[0]?.file && /\bMSAL\b|Microsoft Authentication Library/i.test(r.title),
+      )
+    : results;
+  return [...guide, ...related].slice(0, 3).map((ref, i) => ({ ...ref, id: 'doc-' + i }));
+}
+
+async function searchLearn(send: typeof fetch, topic: Source): Promise<Source[]> {
   const term = topic.title;
   const query = /\bMSAL\b/i.test(term)
     ? 'Microsoft Authentication Library MSAL overview'

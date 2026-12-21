@@ -187,7 +187,7 @@ it('looks up a lab topic at Microsoft Learn without credentials and vets all cit
   const query = {
     ...q,
     web: true,
-    question: 'Hey, how does MSAL work?',
+    question: 'Hey, what is a correlation ID?',
     trace: { stage: 12, outcome: 'ok' },
     followUpTo: 'old message',
   };
@@ -212,6 +212,40 @@ it('looks up a lab topic at Microsoft Learn without credentials and vets all cit
   expect((await handle(req({ ...q, web: 'yes' }), env)).status).toBe(400);
   await handle(req({ ...q, web: true, question: 'Who won the World Cup?' }), env);
   expect(network).toHaveBeenCalledTimes(3);
+});
+it('shows the MSAL overview before unrelated popular search results and keeps relevant links', async () => {
+  const page = 'https://learn.microsoft.com/en-us/entra/identity-platform/msal-overview';
+  const related =
+    'https://learn.microsoft.com/en-us/entra/identity-platform/msal-client-applications';
+  const send = vi.fn<typeof fetch>(async (url, opts) => {
+    expect(opts?.credentials).toBe('omit');
+    expect(opts?.headers).toBeUndefined();
+    if (url === page)
+      return new Response(
+        '<p>Other</p><p>Microsoft Authentication Library (MSAL) helps you obtain <a href="#">tokens</a>.</p>',
+      );
+    const hit = {
+      title: '.NET',
+      url: 'https://learn.microsoft.com/en-us/dotnet/',
+      description: 'Learn C# on any platform.',
+    };
+    return Response.json({
+      results: [
+        hit,
+        { ...hit, title: 'MSAL overview', url: page },
+        { ...hit, title: 'MSAL client apps', url: related },
+      ],
+    });
+  });
+  const res = await createTutor(send)(
+    req({ ...q, action: 'docs', web: true, question: 'What is MSAL?' }),
+    env,
+  );
+  expect(await res.json()).toMatchObject({
+    text: 'Microsoft Authentication Library (MSAL) helps you obtain tokens.',
+    web: [{ url: page }, { url: related }],
+  });
+  expect(send).toHaveBeenCalledTimes(2);
 });
 it('never tries generation for a docs-only request without search, or a failed search', async () => {
   const send = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 503 }));
