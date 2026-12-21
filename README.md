@@ -1,10 +1,12 @@
-# API Learning Lab · Phase 17 worked solution
+# API Learning Lab · Personal tutor
 
-**This branch contains spoilers.** [Inspect the solution](docs/study-progress-solution.md) or [go back to the starter](https://github.com/adamhearst5-byte/api-learning-lab/tree/phase-7a-adviser-identity). The reference portal shows study progress for the selected fictional learner.
+**This branch includes the Phase 17 worked solution.** [Inspect the solution](docs/study-progress-solution.md) or [go back to the starter](https://github.com/adamhearst5-byte/api-learning-lab/tree/phase-7a-adviser-identity). The reference portal shows study progress for the selected fictional learner.
 
-[**Download the browser edition**](https://github.com/adamhearst5-byte/api-learning-lab/raw/refs/heads/phase-17-study-progress-reference/docs/API-Lab-Browser.zip) · [Start here](docs/start-here.md) · [Printable guide](docs/API-Lab-Guide.pdf) · [Source ZIP for your IDE](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/phase-17-study-progress-reference.zip)
+[**Download the browser edition**](https://github.com/adamhearst5-byte/api-learning-lab/raw/refs/heads/feature/lab-assistant/docs/API-Lab-Browser.zip) · [Start here](docs/start-here.md) · [Printable guide](docs/API-Lab-Guide.pdf) · [Source ZIP for your IDE](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/feature/lab-assistant.zip)
 
 Extract the browser ZIP and open **index.html** in an approved modern browser. The whole course runs in one tab, with no Docker, Node.js, terminal, account or administrator access required. Use invented data only.
+
+**[Ask the lab tutor](docs/lab-tutor.md)** from any screen. In a request trace, select **Explain stage**. The browser ZIP searches lab notes and code excerpts offline. For optional Claude answers, configure a private host or loopback server with your own server-side key. Never enter your key in chat.
 
 Choose **Start lesson → Run request → View trace**. Look for the name in the response, read the matching source and answer the challenge. The six lessons teach the foundations. Open **All 18 phases** for the workshops, exercises and file paths. Hover, focus or tap dotted words for examples.
 
@@ -25,14 +27,16 @@ In browser mode, actual GraphQL parsing, resolvers and fictional REST handlers r
 
 The following instructions are for the **optional Node edition** with actual loopback HTTP ports. You can complete the browser course without running these commands.
 
-Install Node.js 24.24.0 with npm. Extract the [course ZIP](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/phase-17-study-progress-reference.zip) or check out the course branch. In the folder containing `package-lock.json`, run these commands one at a time.
+Install Node.js 24.24.0 with npm. Extract the [course ZIP](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/feature/lab-assistant.zip) or check out the course branch. In the folder containing `package-lock.json`, run these commands one at a time.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Keep the terminal open and visit **[API Lab](http://127.0.0.1:5173/)**. Choose **Start lesson** and then **Run request**. Find `displayName` in the reply. Select **View trace** to follow the request and **Read the code** to see which lines produced the result. Answer the challenge to finish the lesson. Hover over a dotted term, focus it with the keyboard or tap it for an example.
+Keep the terminal open and visit **[API Lab](http://127.0.0.1:5173/)**. **[Ask the lab tutor](docs/lab-tutor.md)** from any screen. In a request trace, select **Explain stage**. The browser ZIP searches lab notes and code excerpts offline. For optional Claude answers, configure a private host or loopback server with your own server-side key. Never enter your key in chat.
+
+Choose **Start lesson** and then **Run request**. Find `displayName` in the reply. Select **View trace** to follow the request and **Read the code** to see which lines produced the result. Answer the challenge to finish the lesson. Hover over a dotted term, focus it with the keyboard or tap it for an example.
 
 You are the person learning. The **Sandbox** is a fictional support portal that supplies realistic test data. Its “learners” are example records. Two demo roles let you practise permission checks without a sign-in. Use invented data only. Never enter real credentials or work information.
 

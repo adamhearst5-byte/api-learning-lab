@@ -1,8 +1,10 @@
+import { tutorPlugin } from './tutor/dev';
 import '../demo-bff/src/start';
 import { createServer } from 'vite';
 
 const server = await createServer({
   root: import.meta.dirname,
+  plugins: [tutorPlugin()],
   server: {
     host: '127.0.0.1',
     port: 5173,

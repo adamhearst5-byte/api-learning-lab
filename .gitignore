@@ -33,3 +33,7 @@ Thumbs.db
 
 # Rebuilt by npm run codegen
 apps/learning-ui/src/generated/
+
+# Local Worker development and runtime secrets
+.dev.vars*
+.wrangler/

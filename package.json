@@ -14,7 +14,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json && tsc -p apps/learning-ui/tsconfig.json",
     "test": "node --import tsx --test \"packages/*/test/*.test.ts\" \"apps/*/test/*.test.ts\"",
-    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run test:ui && vite build apps/learning-ui && node --import tsx apps/learning-ui/build-web.ts",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run test:ui && vite build apps/learning-ui && node --import tsx apps/learning-ui/build-web.ts && node --import tsx apps/learning-ui/build-tutor.ts",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write \"**/*.{ts,tsx,js,css,html}\" \"**/package.json\" \".github/workflows/*.yml\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,css,html}\" \"**/package.json\" \".github/workflows/*.yml\"",
@@ -27,7 +27,9 @@
     "build:ui": "npm run codegen && vite build apps/learning-ui",
     "dev:backend": "node --import tsx apps/demo-bff/src/start.ts",
     "build:web": "npm run codegen && node --import tsx apps/learning-ui/build-web.ts",
-    "test:web": "node --import tsx apps/learning-ui/web-check.ts"
+    "test:web": "node --import tsx apps/learning-ui/web-check.ts",
+    "build:tutor": "npm run build:web && node --import tsx apps/learning-ui/build-tutor.ts",
+    "dev:tutor": "npm run codegen && node --env-file=.env --import tsx apps/learning-ui/server.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

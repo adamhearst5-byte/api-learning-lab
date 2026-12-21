@@ -1,3 +1,4 @@
+import { Ask } from './tutor/Ask';
 import { Component, useEffect, useRef, type ReactNode } from 'react';
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { AlertCircle, RefreshCw, X } from 'lucide-react';
@@ -91,6 +92,7 @@ export function Dialog({
     >
       <header>
         <h2 id="dialog-title">{title}</h2>
+        <Ask compact />
         <button aria-label="Dismiss" className="icon" disabled={busy} onClick={onClose}>
           <X />
         </button>

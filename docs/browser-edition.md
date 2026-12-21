@@ -1,6 +1,6 @@
 # Browser edition · operation and verification
 
-[Download the browser ZIP](https://github.com/adamhearst5-byte/api-learning-lab/raw/refs/heads/phase-7a-adviser-identity/docs/API-Lab-Browser.zip) · [Printable guide](API-Lab-Guide.pdf) · [All exercises](learning-roadmap.md)
+[Download the browser ZIP](https://github.com/adamhearst5-byte/api-learning-lab/raw/refs/heads/feature/lab-assistant/docs/API-Lab-Browser.zip) · [Printable guide](API-Lab-Guide.pdf) · [All exercises](learning-roadmap.md)
 
 ## Run it
 
@@ -8,9 +8,13 @@ Extract the ZIP. Open **index.html** in an approved current browser. Keep the sa
 
 The file includes the interface, fonts, teaching examples and fictional data. All course actions run in memory. The optional GitHub and Microsoft reading links take you online when selected. The portal uses fictional roles and never asks for a password. Only use invented inputs.
 
+## Ask the tutor
+
+Use **Ask tutor** for offline search or **Explain stage** for a selected trace event. Optional Claude responses require the separate [private tutor setup](lab-tutor.md). The hosted edition sends a request to its own tutor endpoint only when enabled. The standalone file keeps outbound connections blocked.
+
 ## Web and IDE together
 
-Place the browser on one side of the screen and the extracted [source](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/phase-7a-adviser-identity.zip) on the other. You can read the source without installing dependencies or running scripts. In **All 18 phases**, each exercise lists its file. Phase 2 also includes a searchable set of seven source excerpts.
+Place the browser on one side of the screen and the extracted [source](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/feature/lab-assistant.zip) on the other. You can read the source without installing dependencies or running scripts. In **All 18 phases**, each exercise lists its file. Phase 2 also includes a searchable set of seven source excerpts.
 
 1. Run the first lesson. Open **View trace** and choose stage 15. Look at the request ID.
 2. In the editor, find [installBrowserLab](../apps/learning-ui/src/browser/install.ts). Follow the request to [runOperation](../apps/learning-ui/src/browser/operation.ts) and the [shared resolvers](../packages/bff-core/src/index.ts).

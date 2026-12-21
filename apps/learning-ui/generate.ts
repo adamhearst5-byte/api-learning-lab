@@ -19,3 +19,6 @@ const result = await codegen({
 });
 await mkdir(output, { recursive: true });
 await writeFile(new URL('portal.ts', output), result);
+
+import { material } from './tutor/material';
+await writeFile(new URL('material.ts', output), await material());

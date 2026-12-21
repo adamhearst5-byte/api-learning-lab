@@ -1,3 +1,4 @@
+import { Tutor } from './tutor/Tutor';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 import { LearningApp } from './learning/LearningApp';
@@ -28,6 +29,11 @@ function App() {
     <LearningApp />
   );
 }
-export function mount() {
-  createRoot(document.getElementById('root')!).render(<App />);
+export function mount(send: typeof fetch = globalThis.fetch) {
+  createRoot(document.getElementById('root')!).render(
+    <>
+      <App />
+      <Tutor send={send} />
+    </>,
+  );
 }

@@ -60,6 +60,11 @@ export function Guide() {
         <div>
           <h1>How to use API Lab</h1>
           <p>
+            Open <strong>Ask tutor</strong> for lesson help, or select{' '}
+            <strong>Explain stage</strong> in a trace. Lab notes work offline. Claude needs a
+            private host and opt-in.
+          </p>
+          <p>
             Jump to <LabLink href="/learn/lesson/http">your first lesson</LabLink> or share both
             sheets with a new starter.
           </p>

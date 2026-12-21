@@ -49,6 +49,18 @@ try {
       await page.locator('.trace-steps button').nth(14).click();
       await text('REST handler');
       await page.locator('.trace-event').first().waitFor();
+      await click('Explain this stage');
+      await page
+        .locator('dialog.tutor')
+        .getByRole('button', { name: 'Explain this stage' })
+        .click();
+      await page
+        .locator('.tutor-turn')
+        .getByText(/Selected stage 15/)
+        .first()
+        .waitFor();
+      await page.keyboard.press('Escape');
+      await page.locator('dialog.trace[open]').waitFor();
       await click('Dismiss');
     }
     if ([1, 3, 4].includes(i)) {

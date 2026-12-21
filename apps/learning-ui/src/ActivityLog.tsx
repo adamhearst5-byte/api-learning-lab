@@ -1,3 +1,4 @@
+import { Ask } from './tutor/Ask';
 import { labUrl, currentPath, inBrowser } from './links';
 import { useApolloClient } from '@apollo/client/react';
 import { LearnerOverviewDocument } from './generated/portal';
@@ -251,6 +252,7 @@ function Timeline({
     return () => window.removeEventListener('resize', showActive);
   }, [active]);
   const items = events.filter((e) => e.stage === active);
+  const sample = items.find((i) => i.status === 'error') ?? items.at(-1);
   const meta = items[0] ?? stages[active - 1]!;
   const inactive = (stage: number) =>
     unknown && stage >= 4 && stage <= 20 ? 'Unknown' : 'Skipped';
@@ -304,6 +306,19 @@ function Timeline({
           </button>
         </div>
         <div key={active} className="trace-detail" aria-live="polite">
+          <Ask
+            trace={{
+              stage: active,
+              outcome: sample
+                ? sample.status === 'error'
+                  ? 'error'
+                  : 'ok'
+                : inactive(active) === 'Unknown'
+                  ? 'unknown'
+                  : 'skipped',
+              http: sample?.statusCode,
+            }}
+          />
           <h3>{meta.eventType}</h3>
           <p>
             <Terms text={meta.explanation} />

@@ -1,9 +1,25 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "jsx": "react-jsx",
-    "types": ["vite/client", "node"]
+    "types": [
+      "vite/client",
+      "node"
+    ]
   },
-  "include": ["src", "test", "generate.ts", "server.ts", "build-web.ts", "web-check.ts"]
+  "include": [
+    "src",
+    "test",
+    "generate.ts",
+    "server.ts",
+    "build-web.ts",
+    "web-check.ts",
+    "tutor",
+    "build-tutor.ts"
+  ]
 }
