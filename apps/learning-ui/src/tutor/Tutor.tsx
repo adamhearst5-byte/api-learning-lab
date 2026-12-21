@@ -29,8 +29,7 @@ const reasons: Record<string, string> = {
   model: 'The configured model wasn’t found.',
   format: 'Claude couldn’t return the expected answer format.',
   evidence: 'I couldn’t verify the answer against the lab sources.',
-  search:
-    'No verified web answer. Check that web search is enabled for your Anthropic organisation, or ask using lab sources.',
+  search: 'No Microsoft Learn excerpts found. Try a specific term like MSAL or PKCE.',
   provider: 'The provider didn’t return a usable reply. Try Check connection.',
 };
 async function failure(res: Response) {
@@ -150,7 +149,7 @@ export function Tutor({ send }: { send: typeof fetch }) {
     panel.current?.close();
     open(undefined);
   }
-  async function submit(value: string) {
+  async function submit(value: string, docsOnly = false) {
     const q = value.trim();
     if (!session || !q || checking || current.current) return;
     if (privateText(q)) {
@@ -161,7 +160,7 @@ export function Tutor({ send }: { send: typeof fetch }) {
     edit('');
     setHealth('');
     const request: Question = {
-      web: claude && web,
+      web: docsOnly || (claude && web),
       ...session,
       question: q,
       followUpTo: claude && turns.at(-1)?.mode === 'Claude' ? turns.at(-1)?.question : undefined,
@@ -169,7 +168,7 @@ export function Tutor({ send }: { send: typeof fetch }) {
     };
     if (web) setWeb(false);
     let answer: Turn = { question: q, ...offline(request), mode: 'Lab notes' };
-    if (claude && available && answer.refs.length) {
+    if ((claude || docsOnly) && available && answer.refs.length) {
       const controller = new AbortController();
       current.current = controller;
       wait(q);
@@ -177,7 +176,7 @@ export function Tutor({ send }: { send: typeof fetch }) {
         const res = await send('/api/tutor', {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-api-lab': 'tutor' },
-          body: JSON.stringify(request),
+          body: JSON.stringify(docsOnly ? { ...request, action: 'docs' } : request),
           redirect: 'error',
           cache: 'no-store',
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(web ? 60000 : 35000)]),
@@ -196,7 +195,11 @@ export function Tutor({ send }: { send: typeof fetch }) {
           question: q,
           text: result.text,
           refs,
-          mode: result.web?.length ? 'Claude + official docs' : 'Claude',
+          mode: docsOnly
+            ? 'Microsoft Learn'
+            : result.web?.length
+              ? 'Claude + Microsoft Learn'
+              : 'Claude',
           web: result.web,
         };
       } catch {
@@ -297,7 +300,7 @@ export function Tutor({ send }: { send: typeof fetch }) {
                   {!claude
                     ? 'Lab notes work offline. Claude uses your API credits.'
                     : web
-                      ? 'Sends your question and topic titles to Anthropic. Up to one paid search plus tokens. No trace or code attached.'
+                      ? 'Searches Microsoft Learn by lab topic. Claude gets your question and public excerpts. Token charges apply.'
                       : 'Anthropic gets this and the last Claude question, page, selected lab excerpts and any stage summary. API usage is billed.'}
                 </small>
                 {claude && (
@@ -311,6 +314,15 @@ export function Tutor({ send }: { send: typeof fetch }) {
                   </button>
                 )}
                 {health && <small role="status">{health}</small>}
+                <div>
+                  <button
+                    className="tutor-check"
+                    disabled={!!pending || checking || !draft.trim()}
+                    onClick={() => void submit(draft, true)}
+                  >
+                    Search Microsoft Learn only · no credits
+                  </button>
+                </div>
               </>
             ) : (
               <details>
@@ -376,7 +388,7 @@ export function Tutor({ send }: { send: typeof fetch }) {
             {pending && (
               <>
                 <p className="tutor-you">{pending}</p>
-                <p role="status">{'Checking sources…'}</p>
+                <p role="status">Checking sources…</p>
               </>
             )}
             {!pending && (

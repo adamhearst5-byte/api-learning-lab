@@ -1,4 +1,4 @@
-import { documented, docsTool, docsInstructions, type OutputBlock } from './docs-search';
+import { docsInstructions, findDocs } from './docs-search';
 import {
   byId,
   pages,
@@ -89,12 +89,12 @@ export function supported(value: unknown, sources: Source[]) {
 const json = (body: object, status = 200) =>
   Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 const error = (status: number, reason = 'request') => json({ error: true, reason }, status);
-function rejected(status: number, web: boolean) {
+function rejected(status: number) {
   if (status === 429) return error(429, 'limit');
   if (status === 401 || status === 403) return error(503, 'key');
   if (status === 402) return error(502, 'billing');
   if (status === 404) return error(502, 'model');
-  if (status === 400) return error(502, web ? 'search' : 'format');
+  if (status === 400) return error(502, 'format');
   return error(502, 'provider');
 }
 export function createTutor(send: typeof fetch = fetch) {
@@ -132,6 +132,7 @@ export function createTutor(send: typeof fetch = fetch) {
     } catch {
       return error(400);
     }
+    if (question.action === 'docs' && question.web !== true) return error(400);
     const check = question.action === 'check';
     const web = question.web === true;
     const sources = check ? [] : search(question);
@@ -162,12 +163,23 @@ export function createTutor(send: typeof fetch = fetch) {
           'https://api.anthropic.com/v1/models/' + encodeURIComponent(model),
           init,
         );
-        if (!result.ok) return rejected(result.status, false);
+        if (!result.ok) return rejected(result.status);
         const info = (await result.json()) as { type?: string };
         return info.type === 'model' ? json({ ready: true }) : error(502, 'provider');
       }
+      const docs = web ? await findDocs(send, sources[0]!) : [];
+      if (web && !docs.length) return error(502, 'search');
+      const docsReply = (refs: Source[]) => ({
+        ids: sources.slice(0, 2).map((s) => s.id),
+        web: refs.map(({ file: url, title }) => ({ url, title })),
+      });
+      if (web && question.action === 'docs')
+        return json({ ...docsReply(docs), text: docs[0]!.text });
       const data = web
-        ? { question: question.question, topics: sources.slice(0, 3).map((s) => s.title) }
+        ? {
+            question: question.question,
+            sources: docs.map(({ id, title, text }) => ({ id, title, text })),
+          }
         : {
             question: question.question,
             page: question.page,
@@ -184,23 +196,24 @@ export function createTutor(send: typeof fetch = fetch) {
           max_tokens: 800,
           system: web ? coaching + ' ' + docsInstructions : instructions,
           messages: [{ role: 'user', content: JSON.stringify(data) }],
-          ...(web
-            ? { tools: [docsTool] }
-            : { output_config: { format: { type: 'json_schema', schema } } }),
+          output_config: { format: { type: 'json_schema', schema } },
         }),
       });
-      if (!response.ok) return rejected(response.status, web);
-      const result = (await response.json()) as { stop_reason?: string; content?: OutputBlock[] };
+      if (!response.ok) return rejected(response.status);
+      const result = (await response.json()) as {
+        stop_reason?: string;
+        content?: { type: string; text?: string }[];
+      };
       if (!Array.isArray(result.content) || result.stop_reason !== 'end_turn')
-        return error(502, web ? 'search' : 'format');
-      if (web) {
-        const article = documented(result.content);
-        if (!article || privateText(article.text)) return error(502, 'search');
-        return json({ ...article, ids: sources.slice(0, 2).map((s) => s.id) });
-      }
+        return error(502, 'format');
       const block = result.content.find((b) => b.type === 'text');
       if (!block?.text) return error(502, 'format');
-      const checked = supported(JSON.parse(block.text), sources);
+      const checked = supported(JSON.parse(block.text), web ? docs : sources);
+      if (web && checked.ids.length)
+        return json({
+          text: checked.text,
+          ...docsReply(docs.filter((s) => checked.ids.includes(s.id))),
+        });
       return checked.ids.length ? json(checked) : error(502, 'evidence');
     } catch {
       return error(502, 'provider');

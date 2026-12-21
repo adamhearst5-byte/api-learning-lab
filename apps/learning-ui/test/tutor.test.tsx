@@ -154,46 +154,69 @@ it('checks model access with no question, no generation and no redirect followin
   expect(redirect).toHaveBeenCalledOnce();
   expect(redirect.mock.calls[0]?.[1]?.redirect).toBe('manual');
 });
-it('allows a single opt-in docs search, without trace, code or prior questions, and requires official citations', async () => {
+it('looks up a lab topic at Microsoft Learn without credentials and vets all cited URLs and quotes', async () => {
   const link = { url: 'https://learn.microsoft.com/en-us/entra/', title: 'Microsoft Learn' };
-  const ok = (url: string) =>
+  const hit = { ...link, description: 'MSAL helps you sign in and obtain tokens.' };
+  const response = () =>
     Response.json({
-      stop_reason: 'end_turn',
-      content: [
-        { type: 'text', text: 'planning' },
-        { type: 'web_search_tool_result', content: [{ type: 'web_search_result' }] },
-        {
-          type: 'text',
-          text: 'Simple explanation.',
-          citations: [{ ...link, url, type: 'web_search_result_location' }],
-        },
+      results: [
+        { ...hit, url: 'https://learn.microsoft.com.bad.example/en-us/' },
+        { ...hit, url: 'javascript:alert(0)' },
+        hit,
       ],
     });
   const network = vi
     .fn<typeof fetch>()
-    .mockResolvedValueOnce(ok(link.url))
-    .mockResolvedValueOnce(ok('https://learn.microsoft.com.bad.example/'))
-    .mockResolvedValueOnce(ok('javascript:alert(0)'));
-  const handle = createTutor(network);
-  const call = () =>
-    handle(
-      req({
-        ...q,
-        web: true,
-        question: 'Hey, how does MSAL work?',
-        trace: { stage: 12, outcome: 'ok' },
-        followUpTo: 'old message',
+    .mockResolvedValueOnce(response())
+    .mockResolvedValueOnce(response())
+    .mockResolvedValueOnce(
+      Response.json({
+        stop_reason: 'end_turn',
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({
+              answer: 'Simple explanation.',
+              citations: [{ id: 'doc-0', quote: 'MSAL helps you' }],
+            }),
+          },
+        ],
       }),
-      env,
     );
-  expect(await (await call()).json()).toMatchObject({ text: 'Simple explanation.', web: [link] });
-  const data = JSON.parse(String(network.mock.calls[0]?.[1]?.body));
-  expect(data.tools[0]).toMatchObject({ name: 'web_search', max_uses: 1 });
-  expect(data.output_config).toBeUndefined();
-  expect(Object.keys(JSON.parse(data.messages[0].content)).sort()).toEqual(['question', 'topics']);
-  expect((await call()).status).toBe(502);
-  expect((await call()).status).toBe(502);
+  const handle = createTutor(network);
+  const query = {
+    ...q,
+    web: true,
+    question: 'Hey, how does MSAL work?',
+    trace: { stage: 12, outcome: 'ok' },
+    followUpTo: 'old message',
+  };
+  expect(await (await handle(req({ ...query, action: 'docs' }), env)).json()).toMatchObject({
+    text: hit.description,
+    web: [link],
+  });
+  expect(network).toHaveBeenCalledOnce();
+  const [searchUrl, opts] = network.mock.calls[0]!;
+  expect(String(searchUrl)).toMatch(/^https:\/\/learn\.microsoft\.com\/api\/search\?/);
+  expect(String(searchUrl)).not.toContain('Hey');
+  expect(opts?.headers).toBeUndefined();
+  expect(opts?.redirect).toBe('manual');
+  expect(await (await handle(req(query), env)).json()).toMatchObject({
+    text: 'Simple explanation.',
+    web: [link],
+  });
+  const data = JSON.parse(String(network.mock.calls[2]?.[1]?.body));
+  expect(data.tools).toBeUndefined();
+  expect(Object.keys(JSON.parse(data.messages[0].content)).sort()).toEqual(['question', 'sources']);
+  expect(JSON.stringify(data.messages)).not.toMatch(/old message|Selected stage/);
   expect((await handle(req({ ...q, web: 'yes' }), env)).status).toBe(400);
   await handle(req({ ...q, web: true, question: 'Who won the World Cup?' }), env);
   expect(network).toHaveBeenCalledTimes(3);
+});
+it('never tries generation for a docs-only request without search, or a failed search', async () => {
+  const send = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 503 }));
+  const handle = createTutor(send);
+  expect((await handle(req({ ...q, action: 'docs' }), env)).status).toBe(400);
+  expect((await handle(req({ ...q, web: true }), env)).status).toBe(502);
+  expect(send).toHaveBeenCalledOnce();
 });
