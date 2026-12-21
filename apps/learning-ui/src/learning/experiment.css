@@ -1,0 +1,235 @@
+.ex-tool {
+  container-type: inline-size;
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+  box-shadow: 0 2px 3px #17234204;
+}
+.ex-tool .ex-bar,
+.ex-tool .ex-endpoint,
+.ex-tool .ex-switch,
+.ex-tool .ex-action,
+.ex-tool .ex-note,
+.ex-tool .ex-caption,
+.ex-tool .ex-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ex-tool .ex-bar,
+.ex-tool .ex-switch,
+.ex-tool .ex-action,
+.ex-tool .ex-result {
+  flex-wrap: wrap;
+}
+.ex-tool .ex-bar {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.ex-endpoint {
+  margin-right: auto;
+  font-size: 15px;
+  font-weight: 650;
+}
+.ex-endpoint b {
+  font: 700 11px Inter;
+  letter-spacing: 0.04em;
+  color: #0d735c;
+  background: #dff7ee;
+  padding: 5px 8px;
+  border-radius: 5px;
+}
+.ex-role {
+  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 550;
+  color: var(--secondary);
+}
+.ex-bar select {
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid #d6dceb;
+  border-radius: 8px;
+  background: white;
+  font-size: 13px;
+  min-height: 38px;
+  cursor: pointer;
+}
+.ex-tool .ex-hint {
+  padding: 16px 20px;
+  margin: 0;
+  color: var(--secondary);
+  line-height: 1.6;
+}
+.ex-switch {
+  padding: 0 20px 16px;
+}
+.ex-switch button[aria-pressed='true'] {
+  color: #493aba;
+  background: #f2f1ff;
+  border-color: #a59beb;
+}
+.ex-switch svg,
+.ex-note svg {
+  color: #15745f;
+}
+.ex-tool .ex-panes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+}
+.ex-request,
+.ex-response {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.ex-response {
+  border-left: 1px solid var(--line);
+}
+.ex-tool .ex-caption {
+  font-size: 13px;
+  font-weight: 650;
+  padding: 12px 18px;
+  background: #f7f8fc;
+  min-height: 45px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.ex-caption span {
+  font-weight: 550;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.ex-request pre,
+.ex-response > pre,
+.ex-result > details pre,
+.ex-panes textarea {
+  font:
+    13px/1.65 ui-monospace,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 16px 18px;
+  margin: 0;
+  max-height: 330px;
+  overflow: auto;
+  tab-size: 2;
+}
+.ex-request pre,
+.ex-request textarea {
+  background: #1c2948;
+  color: #edefff;
+}
+.ex-request pre:first-of-type,
+.ex-request textarea:first-of-type {
+  flex: auto;
+}
+.ex-request textarea {
+  width: 100%;
+  border: 0;
+  resize: vertical;
+  min-height: 6em;
+  outline-offset: -3px;
+  caret-color: #f8ce7d;
+}
+.ex-response > pre {
+  color: #24386a;
+  max-height: 380px;
+}
+.ex-action,
+.ex-result {
+  padding: 15px 18px;
+}
+.ex-action button {
+  min-height: 42px;
+  padding: 0 17px;
+}
+.ex-action small {
+  margin-left: auto;
+  font-size: 12px;
+}
+.ex-result {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+}
+.ex-result > details {
+  max-width: 100%;
+}
+.ex-result > details[open] {
+  flex-basis: 100%;
+}
+.ex-result > details summary {
+  cursor: pointer;
+  color: var(--secondary);
+  font-size: 13px;
+  font-weight: 550;
+}
+.ex-result > details pre {
+  margin-top: 10px;
+  border-radius: 9px;
+  background: var(--pale);
+}
+.ex-response > p,
+.ex-wait {
+  margin: auto;
+  text-align: center;
+  color: var(--secondary);
+  padding: 26px 20px;
+  font-size: 13px;
+}
+.ex-response p[role='alert'] {
+  color: #9b3440;
+}
+.ex-wait .lucide {
+  display: block;
+  width: 32px;
+  height: 32px;
+  color: #9ca9c4;
+  margin: 0 auto 12px;
+  stroke-width: 1.4;
+}
+.ex-tool .ex-note {
+  align-items: flex-start;
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+  margin: 0;
+  background: #f5f9fc;
+  border-radius: 0 0 16px 16px;
+}
+.ex-note svg {
+  margin-top: 2px;
+}
+@container (max-width:640px) {
+  .ex-tool .ex-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ex-response {
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  .ex-tool .ex-bar,
+  .ex-tool .ex-hint,
+  .ex-tool .ex-note {
+    padding: 14px;
+  }
+  .ex-tool .ex-switch {
+    padding: 0 14px 14px;
+  }
+  .ex-request pre,
+  .ex-panes textarea,
+  .ex-response > pre {
+    font-size: 12px;
+    padding: 14px;
+  }
+  .ex-tool .ex-action,
+  .ex-tool .ex-result {
+    padding: 13px;
+  }
+}

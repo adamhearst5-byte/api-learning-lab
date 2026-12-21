@@ -36,6 +36,11 @@ function Nav() {
   const { role, setRole } = usePortal();
   return (
     <nav aria-label="Portal">
+      <div className="lab-return">
+        <div className="wrap">
+          <a href="/learn">← API Lab</a> <span>Practice sandbox · Fictional data</span>
+        </div>
+      </div>
       <div className="wrap nav">
         <div className="brand">
           <svg viewBox="0 0 36 34" aria-hidden="true">
@@ -55,7 +60,7 @@ function Nav() {
           <span>{role === 'reader' ? 'Reader' : 'Adviser'}</span>
           <ChevronDown />
           <select
-            aria-label="Account"
+            aria-label="Demo role"
             value={role}
             onChange={(e) => setRole(e.target.value as Role)}
           >

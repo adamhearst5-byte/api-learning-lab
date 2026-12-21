@@ -4,7 +4,7 @@
 
 All advisers, learners, organisations, services and records are invented. Public technology names refer to the tools being taught. Use synthetic data throughout.
 
-**Runnable today.** `npm run dev` starts the React portal, the GraphQL backend-for-frontend (BFF) and four REST listeners on loopback. Bruno can call them directly. The BFF uses local labels and calls three services directly or through the optional downstream gateway. [Try the first query](first-graphql-request.md). Open **API activity** to [trace a request](trace-a-request.md). The inbound gateway, signed tokens and MSAL integration are planned. Study Progress stays REST-only until the learner's Phase 17 exercise.
+**Runnable today.** `npm run dev` opens the [personal course](start-here.md) at the root and starts the React sandbox, the GraphQL backend-for-frontend (BFF) and four REST listeners on loopback. Bruno can call them directly. The BFF uses local labels and calls three services directly or through the optional downstream gateway. [Try the first query](first-graphql-request.md). Open **API activity** to [trace a request](trace-a-request.md). The inbound gateway, signed tokens and MSAL integration are planned. Study Progress stays REST-only until the learner's Phase 17 exercise.
 
 ## 0. Local environment assumptions
 
@@ -370,7 +370,9 @@ The collector will live in the BFF container with internal publishing only. Ngin
 
 ## 9. Learning Lab layout
 
-Two areas share one application and one navigation bar.
+The dashboard is the default entry at `/` and `/learn`. The [setup guide](start-here.md) lists the working paths. `/learn/lesson/{id}` offers guided requests and statically imported source excerpts. The editable playground is at `/learn/playground`. Practice links to `/learn/tests`, `/learn/http` and `/learn/debug`. `/learn/glossary` supplies searchable definitions and `/learn/guide` provides printable instructions.
+
+The two areas below and the route table describe the wider target design. Some tools currently share a page. Deployment and live identity sections remain planned.
 
 - **`/portal`** — the Study Support Portal, the thing being studied. The API activity dialog shows recent actions and the trace for the selected operation.
 - **`/learn`** — the teaching area.
@@ -395,7 +397,7 @@ Two areas share one application and one navigation bar.
 | `/learn/quiz`, `/learn/flashcards` | Quizzes and flashcards | Weighted toward weak topics; missed items return on a spaced schedule |
 | `/learn/glossary` | Glossary | Every term, linked to where it appears in the code |
 
-- **Progress** is stored in the browser's `localStorage` under a versioned key. Nothing is sent anywhere.
+- **Progress** is stored in the browser's `localStorage` under the versioned key `api-learning-lab.progress.v1`. Course scores and review times stay local. Experiment requests go to the local lab. Queries, replies and demo headers are excluded from saved progress.
 - **The code explorer has no file-reading endpoint.** A manifest lists the teaching files by exact path; a build step embeds only those. `.env` files, logs and Git metadata cannot be listed.
 
 ---

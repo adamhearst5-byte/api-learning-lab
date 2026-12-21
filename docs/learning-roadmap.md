@@ -4,6 +4,19 @@
 
 [Architecture](phase-1-architecture.md) · [Verified build progress](implementation-checklist.md) · [Run the lab](../README.md#start-the-lab)
 
+## Start the personal course
+
+[Set up the lab](start-here.md), then open the [dashboard](http://127.0.0.1:5173/). The six lessons are a guided introduction. Each includes a real request, an explanation of the result, a source excerpt and a challenge. You can jump to any topic. The 18 phases below describe the wider build plan.
+
+| Current status | Coverage |
+|---|---|
+| Working locally | Phases 1–6, including the sandbox and 22-stage timeline |
+| In progress | Phase 7 has simulated roles and assignment checks. Signed credentials, PKCE, the inbound gateway and MSAL are still ahead |
+| Selected exercises available early | Phases 8–12 include five debugging cases, [curl and Bruno comparisons](http-practice.md), architecture and source exploration, local review scheduling and an interactive response test bench |
+| Still ahead | Remaining identity and failure scenarios, full cross-host automation and Phases 13–18 including deployment, the capstone and final assessment |
+
+Use the [apprentice practice sheet](practice-sheet.md) to record a prediction, run the request and explain the evidence. When a term is new, select its dotted underline or use the [glossary](http://127.0.0.1:5173/learn/glossary).
+
 ## Start with a question you can answer today
 
 An adviser sees no modules. Is the learner missing, is their list empty, or did a service fail?

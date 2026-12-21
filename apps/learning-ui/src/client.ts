@@ -69,7 +69,11 @@ export function recordModuleView() {
 }
 
 // Account changes create a separate cache and a fresh in-memory trace session.
-export function portalClient(role: Role, fetcher: typeof fetch = fetch) {
+export function portalClient(
+  role: Role,
+  fetcher: typeof fetch = fetch,
+  publish: (entry: Activity) => void = append,
+) {
   const session = sessionHeaders(role);
   const metadata = new ApolloLink((operation, forward) => {
     const id = crypto.randomUUID();
@@ -91,7 +95,7 @@ export function portalClient(role: Role, fetcher: typeof fetch = fetch) {
       const response = operation.getContext().response as Response | undefined;
       const status = response?.status;
       const duration = Math.round(performance.now() - start);
-      append({
+      publish({
         name: events[0]?.operation ?? 'GraphQL',
         id,
         duration,

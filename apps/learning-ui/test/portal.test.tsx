@@ -66,7 +66,7 @@ it('shows loading then empty states and resets the account cache, activity and w
   expect(screen.getByText('No support requests yet.')).toBeTruthy();
   expect(screen.getByText('New request')).toBeTruthy();
   const id = usePortal.getState().activity[0]?.id;
-  await userEvent.selectOptions(screen.getByLabelText('Account'), 'reader');
+  await userEvent.selectOptions(screen.getByLabelText('Demo role'), 'reader');
   await screen.findByText('Reader view');
   expect(screen.queryByText('New request')).toBeNull();
   expect(screen.queryByText('Fictional learner')).toBeNull();

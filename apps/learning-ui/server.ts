@@ -11,4 +11,5 @@ const server = await createServer({
   },
 });
 await server.listen();
-console.log('Study Support Portal at http://127.0.0.1:5173/portal');
+console.log('API Learning Lab at http://127.0.0.1:5173/');
+console.log('Setup and navigation guide at http://127.0.0.1:5173/learn/guide');

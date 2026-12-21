@@ -1,52 +1,58 @@
 # API Learning Lab
 
-A fictional Study Support Portal built to learn API integration by running it, tracing it, breaking it and fixing it.
+Build confidence with APIs by making real requests on your own computer. Start with one name lookup, inspect the reply, change the query and diagnose a failure. The course combines six guided experiments with code excerpts, a test bench and 18 practice questions.
 
-**Everything in this repository is invented.** The organisation, the applications, the APIs, the learners and every identifier are synthetic. It is for education only.
-
-## What the lab covers
-
-- A React frontend talking to a GraphQL backend-for-frontend (BFF).
-- Four fictional REST APIs, with separate inbound and downstream gateway exercises. Study Progress remains REST-only until Phase 17.
-- A learning area that shows each request moving through every layer.
-- Two ways to use it: the full lab on your own computer with Docker Compose, and a static demo on GitHub Pages.
-
-Read the [v2 architecture](docs/phase-1-architecture.md) and the [18-phase learning roadmap](docs/learning-roadmap.md). Start with the [first GraphQL exercise](docs/first-graphql-request.md).
-
-The local portal uses simulated adviser permissions. The BFF gets its own application grant for downstream calls. A fictional issuer is planned for Phase 7. An optional local workshop will use MSAL Browser and MSAL React with an isolated Microsoft Entra ID test tenant. The core exercises and GitHub Pages demo require no Microsoft account.
-
-## Where it is now
-
-The project is built in phases. Progress is tracked in [docs/implementation-checklist.md](docs/implementation-checklist.md).
-
-| Done | Not yet |
-|---|---|
-| Design (Phase 1) | Learning dashboard and lessons |
-| Workspace, tooling and CI (Phase 2) | Docker Compose and the one-command start |
-| Four local Express APIs and a Bruno collection (Phase 3) | The GitHub Pages demo |
-| Local GraphQL BFF and optional downstream gateway (Phase 4) | MSAL sign-in, identity provider and inbound gateway |
-| React and Apollo adviser portal (Phase 5) | Signed credentials and record permissions |
-| [22-stage timeline and HTTP inspector](docs/trace-a-request.md) (Phase 6) | Automated failure scenarios |
-
-## Run the checks
-
-You need Node.js 24.24.0 (see `.nvmrc`) and Git. In PowerShell, from the repository folder:
-
-```powershell
-npm ci
-npm run check
-```
-
-`npm run check` generates typed GraphQL operations, runs ESLint, Prettier and strict TypeScript checks, executes 98 backend tests and 9 UI tests, then builds the portal. Run `npm run codegen` after changing the schema or the operations during development.
+**[Start here](docs/start-here.md) · [Printable setup and navigation sheets](docs/API-Lab-Guide.pdf) · [Apprentice practice sheet](docs/practice-sheet.md)**
 
 ## Start the lab
 
-From the repository root, run `npm run dev` after installation. Open [the local portal](http://127.0.0.1:5173/portal) in a browser. Vite forwards `/graphql` to the BFF on port 4100. All four REST services start automatically. Use invented information only.
+Install Node.js 24.24.0 with npm. Extract the [course ZIP](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/phase-7a-adviser-identity.zip) or check out the course branch. In the folder containing `package-lock.json`, run these commands one at a time.
+
+```sh
+npm ci
+npm run dev
+```
+
+Keep the terminal open and visit **[API Lab](http://127.0.0.1:5173/)**. Choose **Start lesson** and then **Run request**. Find `displayName` in the reply. Select **View trace** to follow the request and **Read the code** to see which lines produced the result. Answer the challenge to finish the lesson. Hover over a dotted term, focus it with the keyboard or tap it for an example.
+
+You are the person learning. The **Sandbox** is a fictional support portal that supplies realistic test data. Its “learners” are example records. Two demo roles let you practise permission checks without a sign-in. Use invented data only. Never enter real credentials or work information.
+
+## Choose what to do next
+
+| Goal | Open locally |
+|---|---|
+| Learn one concept and run an experiment | [Dashboard](http://127.0.0.1:5173/learn) |
+| Modify a query, variables and the demo role | [Playground](http://127.0.0.1:5173/learn/playground) |
+| Explore how one browser call reaches three REST services | [Explore](http://127.0.0.1:5173/learn/architecture) |
+| Review missed questions or choose a topic | [Practice](http://127.0.0.1:5173/learn/practice) |
+| Predict the status, error and data shape, then run assertions | [API test bench](http://127.0.0.1:5173/learn/tests) |
+| Diagnose five broken requests and try fixes | [Debugging lab](http://127.0.0.1:5173/learn/debug) |
+| Repeat a lookup outside the browser | [HTTP with curl and Bruno](http://127.0.0.1:5173/learn/http) |
+| Look up a term and see an example | [Glossary](http://127.0.0.1:5173/learn/glossary) |
+| Print a guide for the next person | [How to use](http://127.0.0.1:5173/learn/guide) |
+
+Course progress is saved in this browser at this address. **Progress settings** lets you reset it. The dashboard counts completed lessons separately from correct practice answers. Missed questions return first. Reviews are scheduled after 1, 3, 7 and 14 days of successful practice. Each person should use their own browser profile.
+
+Stop with Ctrl+C. The next time, run `npm run dev` again. Restarting the server clears sandbox changes and traces while browser progress remains.
+
+## What is available
+
+The course runs locally with Vite, React, Apollo, a GraphQL backend-for-frontend (BFF) and four fictional REST services. The BFF calls three services with simulated application grants. Study Progress remains REST-only for the Phase 17 exercise.
+
+The [implementation checklist](docs/implementation-checklist.md) separates working features from the [18-phase roadmap](docs/learning-roadmap.md) and [target architecture](docs/phase-1-architecture.md). Signed identity, the optional MSAL workshop, Docker Compose and GitHub Pages remain planned.
+
+## Run the checks
+
+After installation, run `npm run check`. It generates typed GraphQL operations, runs ESLint, Prettier and strict TypeScript checks, executes backend and UI tests, then builds the web app. Use `npm run codegen` after changing a GraphQL document or the schema.
+
+## Explore the sandbox
+
+Open the [local portal](http://127.0.0.1:5173/portal) from **Sandbox**. Vite forwards GraphQL and trace requests to the BFF on port 4100. All four REST services start automatically.
 
 1. Select **Start session**. Filter the modules or open a module to inspect its details.
 2. Choose **New request**. Create a fictional case, edit it, escalate it and close it. Reopen its details to see both notifications.
 3. Open **API activity** and select **Try a missing learner**. Follow [Trace a request](docs/trace-a-request.md) to find the first failure and explain why HTTP 200 can contain field errors.
-4. End the session. Select `learner-003` to see the empty state. Switch accounts using the top-right menu to test read-only access. Changing accounts clears the portal cache and activity history.
+4. End the session. Select `learner-003` to see the empty state. Switch demo roles using the top-right menu to test read-only access. Changing roles clears the portal cache and activity history.
 5. Press Ctrl+C to stop the lab. Restart to reset the in-memory records.
 
 For the API exercises without Vite, run `npm run dev:backend`. See [Follow a module request through the BFF](docs/first-graphql-request.md) for Bruno and PowerShell examples.
@@ -92,17 +98,20 @@ In Bruno, open `bruno/local-apis` and run the whole collection in order. With th
 ## Layout
 
 ```text
-apps/learning-ui/       React portal, generated operations and browser component tests
+apps/learning-ui/       Personal course, React sandbox, generated operations and browser component tests
 apps/demo-bff/          Local Apollo Server and HTTP transport
 apps/local-apis/        Local Express hosts and development launcher
 bruno/local-apis/       Eight REST requests
-bruno/local-graphql/    Five GraphQL requests
+bruno/local-graphql/    Six GraphQL requests
 packages/
   bff-core/             Schema, resolvers, services, API client and token cache
   validation/           Zod schemas: the contract for every fictional API
   fixtures/             All synthetic data, in one place
   fictional-api-core/   The four fictional REST APIs, with no web framework
 docs/
+  start-here.md
+  practice-sheet.md
+  http-practice.md
   phase-1-architecture.md
   learning-roadmap.md
   implementation-checklist.md

@@ -1,7 +1,7 @@
 import { stages } from './stages';
 
 const operations =
-  'LearnerOverview Notifications CreateRequest UpdateRequest EscalateRequest CloseRequest OpenSession AdviserSession CloseSession learnerProfile studyModules supportRequests notifications session createSupportRequest updateSupportRequest escalateSupportRequest closeSupportRequest openSession closeSession query mutation'.split(
+  'ReadProfile ReadProgramme ReadModules LearnerOverview Notifications CreateRequest UpdateRequest EscalateRequest CloseRequest OpenSession AdviserSession CloseSession learnerProfile studyModules supportRequests notifications session createSupportRequest updateSupportRequest escalateSupportRequest closeSupportRequest openSession closeSession query mutation'.split(
     ' ',
   );
 const codes =

@@ -2,6 +2,13 @@
 
 Use the [v2 design](phase-1-architecture.md) and [learning roadmap](learning-roadmap.md) alongside this checklist. Tick an implementation item only after its verification passes.
 
+## Personal course on the learning branch
+
+- [x] Launch at the dashboard with the sandbox available separately. Confirm no portal request is issued on dashboard load.
+- [x] Complete six live guided lessons. Check the challenge, code excerpt and trace for each topic.
+- [x] Verify saved completion after a reload and a separate progress reset.
+- [x] Verify [the guide](start-here.md) prints as two A4 pages and that technical terms support keyboard, touch and pointer interaction.
+
 ## Phase 0 and Phase 1
 
 - [x] Environment assumptions recorded (see the architecture document, section 0)
@@ -73,13 +80,16 @@ Study Progress remains available through REST only for the Phase 17 exercise.
 - [ ] **7A** Run the account-free PKCE simulation. Test the inbound gateway, BFF signature and claims verification with signed adviser tokens
 - [ ] **7B** Test application grants through the downstream gateway, including key rotation, expiry, wrong audience and parallel acquisition
 - [ ] **7C** In the optional local MSAL workshop, verify account selection, silent acquisition, interaction recovery and sign-out with an isolated test identity. Keep this separate from CI
+- [x] **8** Predict and repair five read-only failures in the debugging lab. Verify schema, caller, validation, assignment and missing-record cases
 - [ ] **8** Cover each [debugging scenario](learning-roadmap.md#debugging-practice) with a deterministic test and a learner-facing exercise
 
-## Phases 9 to 18 — planned learning tools and delivery
+## Phases 9 to 18 — learning tools and delivery
 
+- [x] **9** Compare four direct and GraphQL cases with the optional gateway on and off using curl
 - [ ] **9** Run the extended Bruno and curl exercises in the supported synthetic environments
-- [ ] **10** Verify the architecture and source explorers expose only the approved teaching files
-- [ ] **11** Test local revision scheduling and learner progress reset
+- [x] **10** Verify the local architecture explorer and six source excerpts use only explicitly listed teaching files
+- [x] **11** Test local revision scheduling and learner progress reset
+- [x] **12** Predict and test response status, field error and result shape in four live scenarios
 - [ ] **12** Pass schema, stub, cross-host and Playwright exercises using fictional accounts
 - [ ] **13** Verify logs, metrics, readiness and shutdown under failure
 - [ ] **14** Start the private Compose stack from a clean checkout and test the single published entry point

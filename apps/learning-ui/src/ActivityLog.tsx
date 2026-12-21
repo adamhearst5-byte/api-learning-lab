@@ -3,7 +3,7 @@ import { LearnerOverviewDocument } from './generated/portal';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Copy, ListTree, Search } from 'lucide-react';
 import { stages, type Trace, type TraceEvent } from '@lab/request-tracing';
-import { sessionHeaders, usePortal, type Activity } from './client';
+import { sessionHeaders, usePortal, type Role, type Activity } from './client';
 import { Dialog } from './common';
 import './trace.css';
 
@@ -33,6 +33,7 @@ export function ActivityLog() {
     }
   }
   const [path, setPath] = useState(location.pathname);
+  const role = usePortal((s) => s.role);
   const activity = usePortal((s) => s.activity);
   const [selected, select] = useState('');
   const [search, setSearch] = useState('');
@@ -89,11 +90,17 @@ export function ActivityLog() {
         </button>
       </div>
       {entry ? (
-        <Journey key={entry.id} entry={entry} inspect={path === inspector} navigate={navigate} />
+        <Journey
+          role={role}
+          key={entry.id}
+          entry={entry}
+          inspect={path === inspector}
+          navigate={navigate}
+        />
       ) : (
         <p>
           {activity.length
-            ? 'No matching action in the last 20 calls for this account.'
+            ? 'No matching action in the last 20 calls for this demo role.'
             : 'Waiting for a completed action…'}
         </p>
       )}
@@ -101,16 +108,17 @@ export function ActivityLog() {
   );
 }
 
-function Journey({
+export function Journey({
+  role,
   entry,
   inspect,
   navigate,
 }: {
+  role: Role;
   entry: Activity;
   inspect: boolean;
   navigate: (path: string) => void;
 }) {
-  const role = usePortal((s) => s.role);
   const [trace, setTrace] = useState<Trace>();
   const [missing, setMissing] = useState(false);
   const [copy, setCopy] = useState('Copy');

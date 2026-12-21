@@ -862,3 +862,22 @@ dd {
     font-size: 12px;
   }
 }
+.lab-return {
+  background: #101a32;
+  color: #ced6f9;
+  font-size: 12px;
+}
+.lab-return .wrap {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 8px 0;
+}
+.lab-return a {
+  color: white;
+  font-weight: 650;
+  text-decoration: none;
+}
+.lab-return a:hover {
+  text-decoration: underline;
+}
