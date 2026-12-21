@@ -6,14 +6,17 @@
 
 ## Start the personal course
 
-[Set up the lab](start-here.md), then open the [dashboard](http://127.0.0.1:5173/). The six lessons are a guided introduction. Each includes a real request, an explanation of the result, a source excerpt and a challenge. You can jump to any topic. The 18 phases below describe the wider build plan.
+[Open the browser edition](start-here.md) and choose **All 18 phases**. The six lessons introduce the concepts. Each phase card links to a task and a file you can inspect in an IDE. Phase ticks record your own assessment separately from the six scored lessons.
 
-| Current status | Coverage |
+| Phases | Browser path |
 |---|---|
-| Working locally | Phases 1–6, including the sandbox and 22-stage timeline |
-| In progress | Phase 7 has simulated roles and assignment checks. Signed credentials, PKCE, the inbound gateway and MSAL are still ahead |
-| Selected exercises available early | Phases 8–12 include five debugging cases, [curl and Bruno comparisons](http-practice.md), architecture and source exploration, local review scheduling and an interactive response test bench |
-| Still ahead | Remaining identity and failure scenarios, full cross-host automation and Phases 13–18 including deployment, the capstone and final assessment |
+| 1–6 | Explore the architecture, search source, compare responses and follow a trace |
+| 7 | Use Web Crypto with temporary fictional keys, check permissions and practise the MSAL lifecycle |
+| 8–12 | Debug live in-memory queries, compare curl and Bruno examples, run 14 fault regressions and practise recall |
+| 13–16 | Run an outage, change routing, simulate deployment and review a release. Refresh a nested route in the standalone file |
+| 17–18 | [Integrate a sample response and tackle four shuffled incidents](final-assessment.md) |
+
+All phases have a browser activity. The deeper engineering targets below include optional live environments. The [verification record](browser-edition.md) identifies which boundaries are simulated. No credentials, Docker or terminal are needed.
 
 Use the [apprentice practice sheet](practice-sheet.md) to record a prediction, run the request and explain the evidence. When a term is new, select its dotted underline or use the [glossary](http://127.0.0.1:5173/learn/glossary).
 
@@ -21,9 +24,9 @@ Use the [apprentice practice sheet](practice-sheet.md) to record a prediction, r
 
 An adviser sees no modules. Is the learner missing, is their list empty, or did a service fail?
 
-1. Run the [first GraphQL exercise](first-graphql-request.md). Compare the REST and GraphQL responses for the same learner in Bruno. Record the HTTP status, the value of `data.studyModules` and every error code.
+1. Use Phase 9 → **Run both requests**. With the optional Node edition you can also run the [first GraphQL exercise](first-graphql-request.md). Compare the REST and GraphQL responses for the same learner in Bruno. Record the HTTP status, the value of `data.studyModules` and every error code.
 2. Find `studyModules` in the [resolver](../packages/bff-core/src/index.ts). Follow it through the [service](../packages/bff-core/src/services.ts) and [client](../packages/bff-core/src/client.ts). Explain where the learner ID is checked and where `credit_value` becomes `credits`.
-3. Compare the two write requests in the GraphQL collection. Explain which call reaches the REST API and what prevents a repeated create from producing a second record.
+3. Run the sixth lesson twice with the same key or compare the two writes in the GraphQL collection. Explain which call reaches the REST API and what prevents a repeated create from producing a second record.
 4. Read the [partial-result test](../apps/demo-bff/test/graphql.test.ts). Sketch a screen that preserves the support list when the module field fails.
 5. [Trace a request](trace-a-request.md) from the portal. Use the correlation ID to recover a failed lookup. Compare the direct, gateway and cached paths.
 
@@ -102,9 +105,9 @@ Use the [authentication design](phase-1-architecture.md#6-authentication-design)
 - Compare an inbound rejection with a downstream quota decision. For a downstream 401, allow one bounded refresh and retry on an eligible read. Demonstrate that no write is automatically repeated.
 - Explain how a client credentials grant differs from OBO. Decide which identity each fictional service needs to recognise.
 
-### C. Optional MSAL workshop
+### C. MSAL rehearsal and optional external extension
 
-Use a separate test tenant and invented test accounts. Keep configuration local. Shared CI and the Pages demo run with simulation only.
+In the browser, choose **Rehearse MSAL**. Simulate sign-in, request silent acquisition, require interaction and recover once. Sign out. The following optional extension describes an independent live integration. Use a separate test tenant and invented test accounts. Keep configuration local. Shared CI and the Pages demo run with simulation only.
 
 1. Register the SPA and BFF API, select the local redirect URI, expose scopes and review consent. Explain why the browser has no client secret.
 2. Connect MSAL Browser and MSAL React to the portal. Select an account, compare popup and redirect, and acquire a BFF access token silently through the Apollo link chain.

@@ -266,7 +266,7 @@ export const lessons: Lesson[] = [
       'A GraphQL mutation asks the server to change data. If the reply gets lost, the change may already have happened. An idempotency key identifies one intended change so the lab can recognise a repeat and return its saved result.',
     example:
       'You submit a support case, then the connection drops. Reusing the same key and details lets the service find the case it already created.',
-    task: 'Run the mutation to create a fictional case in the local sandbox. Run it again with the same key and details while the server is still running.',
+    task: 'Run the mutation to create a fictional case in the local sandbox. Run it again with the same key and details without reloading the lab.',
     inspect:
       'Compare requestId inside createSupportRequest in both replies. That value identifies the case. Each HTTP exchange also has its own separate request ID.',
     source: 'packages/fictional-api-core/src/apis/support-request.ts',

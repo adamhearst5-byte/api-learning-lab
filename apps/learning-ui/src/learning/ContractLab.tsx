@@ -145,7 +145,7 @@ export function ContractLab() {
     } catch {
       if (!controller.signal.aborted)
         setError(
-          'No usable GraphQL response. Check the local server and run the test again. No checks were scored.',
+          'No usable GraphQL response. Reload the lab and run the test again. No checks were scored.',
         );
     } finally {
       request.current = null;
@@ -265,7 +265,7 @@ export function ContractLab() {
             ) : (
               <>
                 <FlaskConical />
-                {busy ? 'Calling the local API…' : 'Run your test to compare the results.'}
+                {busy ? 'Calling the lab API…' : 'Run your test to compare the results.'}
               </>
             )}
           </div>

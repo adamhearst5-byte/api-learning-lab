@@ -1,10 +1,27 @@
 # API Learning Lab
 
-Build confidence with APIs by making real requests on your own computer. Start with one name lookup, inspect the reply, change the query and diagnose a failure. The course combines six guided experiments with code excerpts, a test bench and 18 practice questions.
+[**Download the browser edition**](https://github.com/adamhearst5-byte/api-learning-lab/raw/refs/heads/phase-7a-adviser-identity/docs/API-Lab-Browser.zip) · [Start here](docs/start-here.md) · [Printable guide](docs/API-Lab-Guide.pdf) · [Source ZIP for your IDE](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/phase-7a-adviser-identity.zip)
 
-**[Start here](docs/start-here.md) · [Printable setup and navigation sheets](docs/API-Lab-Guide.pdf) · [Apprentice practice sheet](docs/practice-sheet.md)**
+Extract the browser ZIP and open **index.html** in an approved modern browser. The whole course runs in one tab, with no Docker, Node.js, terminal, account or administrator access required. Use invented data only.
+
+Choose **Start lesson → Run request → View trace**. Look for the name in the response, read the matching source and answer the challenge. The six lessons teach the foundations. Open **All 18 phases** for the workshops, exercises and file paths. Hover, focus or tap dotted words for examples.
+
+| What to try | Where to go |
+|---|---|
+| Read a field, break a query and retry a write | Dashboard, Playground and Sandbox |
+| Follow the data into code | Explore, Read the code and the IDE walkthrough in Phase 2 |
+| Rehearse PKCE, app grants and MSAL sign-in recovery | Phase 7 · Identity workshop |
+| Diagnose faults and compare REST with GraphQL | Phases 8–12 · Debugging lab, HTTP comparison, tests and 14 fault cases |
+| Stop a service, compare routes and review a release | Phases 13–16 · Operations lab and static hosting exercise |
+| Build a mapping, diagnose fresh failures and plan revision | [Phases 17–18](docs/final-assessment.md) |
+
+In browser mode, actual GraphQL parsing, resolvers and fictional REST handlers run in memory. The browser simulates the network, Microsoft sign-in and deployment. No tenant or external API is involved. Reloading resets service records and traces. Use the same file and browser profile to keep course progress where storage is available. The phase checkboxes are self-assessments. The six lesson scores require a successful experiment and challenge.
+
+[Apprentice practice sheet](docs/practice-sheet.md) · [Roadmap](docs/learning-roadmap.md) · [Verification notes](docs/browser-edition.md)
 
 ## Start the lab
+
+The following instructions are for the **optional Node edition** with actual loopback HTTP ports. You can complete the browser course without running these commands.
 
 Install Node.js 24.24.0 with npm. Extract the [course ZIP](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/phase-7a-adviser-identity.zip) or check out the course branch. In the folder containing `package-lock.json`, run these commands one at a time.
 
@@ -17,7 +34,7 @@ Keep the terminal open and visit **[API Lab](http://127.0.0.1:5173/)**. Choose *
 
 You are the person learning. The **Sandbox** is a fictional support portal that supplies realistic test data. Its “learners” are example records. Two demo roles let you practise permission checks without a sign-in. Use invented data only. Never enter real credentials or work information.
 
-## Choose what to do next
+## Addresses in the Node edition
 
 | Goal | Open locally |
 |---|---|
@@ -39,11 +56,11 @@ Stop with Ctrl+C. The next time, run `npm run dev` again. Restarting the server 
 
 The course runs locally with Vite, React, Apollo, a GraphQL backend-for-frontend (BFF) and four fictional REST services. The BFF calls three services with simulated application grants. Study Progress remains REST-only for the Phase 17 exercise.
 
-The [implementation checklist](docs/implementation-checklist.md) separates working features from the [18-phase roadmap](docs/learning-roadmap.md) and [target architecture](docs/phase-1-architecture.md). Signed identity, the optional MSAL workshop, Docker Compose and GitHub Pages remain planned.
+The [implementation checklist](docs/implementation-checklist.md) separates working features from the [18-phase roadmap](docs/learning-roadmap.md) and [target architecture](docs/phase-1-architecture.md). The standalone HTML is ready for approved static hosting. The identity and operations workshops simulate external infrastructure.
 
 ## Run the checks
 
-After installation, run `npm run check`. It generates typed GraphQL operations, runs ESLint, Prettier and strict TypeScript checks, executes backend and UI tests, then builds the web app. Use `npm run codegen` after changing a GraphQL document or the schema.
+After installation, run `npm run check`. It generates typed GraphQL operations, runs ESLint, Prettier and strict TypeScript checks, executes backend and UI tests, then builds both editions. See [browser checks](docs/browser-edition.md) for the optional Playwright run. Use `npm run codegen` after changing a GraphQL document or the schema.
 
 ## Explore the sandbox
 
@@ -63,7 +80,7 @@ Use **Example Adviser** to view `learner-002`. Switch to **Read-only adviser** a
 
 Compare [the Bruno example](bruno/local-graphql/06-unassigned-learner.bru), which queries two learners at once. The same caller can read `learner-001`. The permitted result survives alongside the denied field. Both advisers retain a synthetic assignment for the absent `learner-999` so the missing-record exercise still reaches REST.
 
-The [local host](apps/demo-bff/src/server.ts) supplies the fictional assignments. The [domain services](packages/bff-core/src/services.ts) enforce them. Signed adviser tokens and the MSAL workshop are still planned.
+The [local host](apps/demo-bff/src/server.ts) supplies the fictional assignments. The [domain services](packages/bff-core/src/services.ts) enforce them. The separate identity workshop uses short-lived, signed teaching examples and models MSAL. The sandbox keeps using demo labels.
 
 ## Compare the two request paths
 
@@ -82,7 +99,7 @@ If you only need REST, use `npm run dev:apis` instead of `npm run dev`. Leave th
 | Study Progress | 4103 | /learners/learner-001/progress | demo-progress |
 | Support Request | 4104 | /learners/learner-001/support-requests | demo-support-read |
 
-Each API has a public `GET /health` endpoint. These public labels simulate permissions until Phase 7. Use them only for this local exercise. The local launcher exposes the four services directly for practice. The planned Docker lab will keep them on its internal network.
+Each API has a public `GET /health` endpoint. These public labels simulate permissions. Use them only for this local exercise. The local launcher exposes the four services directly for practice. The operations workshop models private services behind one entry point.
 
 In a second PowerShell window, try the following request.
 
@@ -98,6 +115,7 @@ In Bruno, open `bruno/local-apis` and run the whole collection in order. With th
 ## Layout
 
 ```text
+apps/learning-ui/src/browser/   Standalone GraphQL and REST transport
 apps/learning-ui/       Personal course, React sandbox, generated operations and browser component tests
 apps/demo-bff/          Local Apollo Server and HTTP transport
 apps/local-apis/        Local Express hosts and development launcher

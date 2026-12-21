@@ -1,3 +1,4 @@
+import { LabLink, search } from '../links';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpRight, Search, X } from 'lucide-react';
@@ -6,6 +7,87 @@ import './terms.css';
 type Entry = [names: string, meaning: string, example: string];
 // Alternate spellings point to one definition. The first name is the glossary heading.
 const entries: Entry[] = [
+  [
+    'MSAL',
+    'Microsoft Authentication Library helps an application sign people in and obtain tokens.',
+    'The workshop models silent acquisition and a prompt using invented accounts.',
+  ],
+  [
+    'PKCE',
+    'Proof Key for Code Exchange ties a sign-in code to a private value kept by the app that started the flow.',
+    'In the identity workshop, compare the correct verifier with a different one.',
+  ],
+  [
+    'Verifier',
+    'A temporary random value that the client keeps during a PKCE exchange.',
+    'The workshop compares a challenge derived from the verifier to the original challenge.',
+  ],
+  [
+    'Issuer',
+    'The authority that created a credential.',
+    'A token from an unexpected issuer fails the lab check.',
+  ],
+  [
+    'Audience',
+    'The recipient a token was issued for.',
+    'The catalogue and the BFF have distinct audiences.',
+  ],
+  [
+    'ID token',
+    'A token that tells the client about a sign-in.',
+    'The lab API expects an access token, so try sending an ID token in the workshop.',
+  ],
+  [
+    'Claim|claims',
+    'A statement about an identity, permission or token property.',
+    'The audience claim identifies the intended recipient.',
+  ],
+  [
+    'Signature|signatures',
+    'Evidence a recipient can check against a trusted key to detect a changed or untrusted message.',
+    'Try the invalid signature example and find where the gateway stops the call.',
+  ],
+  [
+    'Docker Compose|Compose',
+    'A tool for describing and running several containers together.',
+    'The operations exercise simulates how services communicate, without installing Docker.',
+  ],
+  [
+    'Nginx',
+    'A web server that can also forward calls to other services.',
+    'The operations lab routes incoming traffic through one public entry point.',
+  ],
+  [
+    'Readiness',
+    'Whether a service is ready to receive new work.',
+    'During shutdown the BFF can finish a pending request after it stops accepting new ones.',
+  ],
+  [
+    'Liveness',
+    'Whether the service is still running.',
+    'The operations lab can show a live service that is not ready for new requests.',
+  ],
+  [
+    'Stub|stubs',
+    'A test replacement that gives a controlled response.',
+    'Try the stub route while the simulated catalogue is unavailable.',
+  ],
+  [
+    'Regression test|regression tests',
+    'A repeatable check to catch a failure if it comes back.',
+    'The fault workshop checks the broken case and its correction.',
+  ],
+  [
+    'IDE',
+    'An integrated development environment puts editing, navigation and development tools together.',
+    'Open the source folder in your editor and search for a file from the walkthrough.',
+  ],
+  [
+    'JWT',
+    'A JSON Web Token carries a set of claims. A signed token still needs checks for its issuer, recipient and validity period.',
+    'The workshop uses a simplified signed example so you can inspect decisions without real login data.',
+  ],
+
   [
     'API|APIs',
     'An application programming interface is an agreement about how two pieces of software communicate.',
@@ -194,7 +276,7 @@ const entries: Entry[] = [
   [
     'Request|requests',
     'A message a client sends to a server asking it to do something.',
-    'The playground sends a query to the local server.',
+    'The playground sends a query to the lab API.',
   ],
   [
     'Request ID|request IDs',
@@ -304,7 +386,7 @@ const entries: Entry[] = [
   [
     'URL|URLs',
     'The address of a resource, including the protocol and the host.',
-    'The dashboard runs at http://127.0.0.1:5173/ on your computer.',
+    'In the browser edition, #/learn takes you to the dashboard.',
   ],
   [
     'Service|services',
@@ -314,7 +396,7 @@ const entries: Entry[] = [
   [
     'Sandbox',
     'A practice area that uses fictional data.',
-    'Create a support case and restart the local lab to reset it.',
+    'Create a support case. Reload the standalone file or restart Node to reset the records.',
   ],
   [
     'HTTP exchange|HTTP exchanges',
@@ -459,7 +541,7 @@ function Hint({ word, entry }: { word: string; entry: Entry }) {
               {entry[1]}
               <div>{entry[2]}</div>
             </div>
-            <a
+            <LabLink
               target={host.tagName === 'DIALOG' ? '_blank' : undefined}
               rel="noopener"
               href={'/learn/glossary?q=' + encodeURIComponent(title(entry))}
@@ -471,7 +553,7 @@ function Hint({ word, entry }: { word: string; entry: Entry }) {
               }}
             >
               Open glossary <ArrowUpRight />
-            </a>
+            </LabLink>
           </div>,
           host,
         )}
@@ -480,7 +562,7 @@ function Hint({ word, entry }: { word: string; entry: Entry }) {
 }
 
 export function Glossary() {
-  const [input, setInput] = useState(() => new URLSearchParams(location.search).get('q') ?? '');
+  const [input, setInput] = useState(() => new URLSearchParams(search()).get('q') ?? '');
   const query = input.trim().toLowerCase();
   const matches = entries.filter((e) => e.join(' ').toLowerCase().includes(query));
   const exact = byName.get(query);

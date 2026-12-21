@@ -40,7 +40,7 @@ Use the [v2 design](phase-1-architecture.md) and [learning roadmap](learning-roa
 - [x] Support Request API with idempotency, state rules, `X-Channel` and notifications
 - [x] 58 tests passing; strict type-check clean
 - [x] Four Express apps in `apps/local-apis` sharing one HTTP adapter, with nine additional socket-level tests
-- [ ] Real token verification (arrives with the identity provider in Phase 7; tests use a stand-in)
+- Live identity provider integration is an optional external extension. The course uses fictitious signed examples in the identity workshop and demo labels in the portal.
 - [x] Eight requests passed against the local hosts with Bruno CLI 4.4.0, including 401, 403 and an idempotent replay
 
 ## Phase 4 — GraphQL backend for the portal
@@ -74,26 +74,25 @@ Study Progress remains available through REST only for the Phase 17 exercise.
 - [x] Verify trace access by account and session, event redaction, expiry, eviction and size limits
 - [x] Verify desktop and mobile navigation and compare REST errors with GraphQL errors and HTTP status
 
-## Phases 7 and 8 — identity and debugging exercises
+## Phases 7–18 · browser curriculum
 
-- [x] **7A** [Compare scope and learner assignment decisions](../README.md#try-the-first-phase-7a-permissions-exercise) with local labels. Verify partial results and prevent unassigned writes
-- [ ] **7A** Run the account-free PKCE simulation. Test the inbound gateway, BFF signature and claims verification with signed adviser tokens
-- [ ] **7B** Test application grants through the downstream gateway, including key rotation, expiry, wrong audience and parallel acquisition
-- [ ] **7C** In the optional local MSAL workshop, verify account selection, silent acquisition, interaction recovery and sign-out with an isolated test identity. Keep this separate from CI
-- [x] **8** Predict and repair five read-only failures in the debugging lab. Verify schema, caller, validation, assignment and missing-record cases
-- [ ] **8** Cover each [debugging scenario](learning-roadmap.md#debugging-practice) with a deterministic test and a learner-facing exercise
+Each tick covers a verified learning exercise. The [edition comparison](browser-edition.md) distinguishes actual shared code from simulation. The Node edition remains available for real HTTP practice.
 
-## Phases 9 to 18 — learning tools and delivery
+- [x] **7A** Check scopes and assignments in the sandbox. Exchange a one-use code with PKCE and validate short-lived signed examples in the identity workshop.
+- [x] **7B** Exercise expiry, audience checks, a retired key, concurrent grant acquisition and cache renewal.
+- [x] **7C** Rehearse the MSAL lifecycle with a fictional account, silent acquisition, interaction recovery and sign-out. No external sign-in.
+- [x] **8** Repair five query failures and cover the 12 debugging topics with 14 repeatable regression cases.
+- [x] **9** Run four paired REST and GraphQL comparisons in the browser. Verify the local Bruno collections in direct and gateway modes.
+- [x] **10** Use six lesson excerpts, the architecture diagram and the searchable IDE walkthrough. Only reviewed static files are embedded.
+- [x] **11** Verify revision scheduling, 79 glossary entries, progress decoding and reset.
+- [x] **12** Check four response scenarios, schema and fixture behaviour, shared services and the Playwright browser run.
+- [x] **13** Observe readiness, liveness, counters and redacted events during an outage and graceful shutdown exercise.
+- [x] **14** Model private services and the single exposed edge, including direct, gateway and stub routing. No Docker installation.
+- [x] **15** Open the packaged page offline and refresh a nested route on a test static host. Check for unintended network requests.
+- [x] **16** Practise seven release decisions. Review the specific keyboard, permission and data-handling checks in [verification notes](browser-edition.md).
+- [x] **17** Leave Study Progress REST-only in the starter. Verify six mapping outcomes and the [independent worked solution](https://github.com/adamhearst5-byte/api-learning-lab/tree/phase-17-study-progress-reference).
+- [x] **18** Exercise all four assessment incidents, regression evidence and the [revision plan](final-assessment.md).
 
-- [x] **9** Compare four direct and GraphQL cases with the optional gateway on and off using curl
-- [ ] **9** Run the extended Bruno and curl exercises in the supported synthetic environments
-- [x] **10** Verify the local architecture explorer and six source excerpts use only explicitly listed teaching files
-- [x] **11** Test local revision scheduling and learner progress reset
-- [x] **12** Predict and test response status, field error and result shape in four live scenarios
-- [ ] **12** Pass schema, stub, cross-host and Playwright exercises using fictional accounts
-- [ ] **13** Verify logs, metrics, readiness and shutdown under failure
-- [ ] **14** Start the private Compose stack from a clean checkout and test the single published entry point
-- [ ] **15** Verify Pages navigation, simulation labels and absence of live identity configuration
-- [ ] **16** Record security, accessibility and dependency review evidence
-- [ ] **17** Keep Study Progress unintegrated in the starter. Verify the reference exercise on its separate branch
-- [ ] **18** Rehearse the final independent assessment and publish the revision guide
+## External extensions
+
+No Microsoft tenant, real MSAL SDK connection, live container cluster or hosted Pages site is configured. The browser exercises cover the corresponding concepts. Formal security, dependency and accessibility audits remain outside the simulation.

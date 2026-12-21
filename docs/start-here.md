@@ -1,12 +1,25 @@
 # API Lab · Start here
 
-This is a personal course you run on your computer. You’ll send a real request, follow it through the application and practise explaining the reply. The “learners” in the sample portal are fictional records. The advisers are demo roles you can switch between to test permissions. No sign-in is required.
+## Use the browser edition
 
-[Download the two printable sheets](API-Lab-Guide.pdf) · [Apprentice practice sheet](practice-sheet.md)
+1. [Download API-Lab-Browser.zip](https://github.com/adamhearst5-byte/api-learning-lab/raw/refs/heads/phase-7a-adviser-identity/docs/API-Lab-Browser.zip) and extract it to an approved folder. Open **index.html** in an up-to-date browser. Keep the file in one place. No command prompt or installation is required.
+2. Look for **Browser simulation** above the dashboard. Choose **Start lesson** and predict what the server would return. Select **Run request** and look for `Example Learner One` inside `data`.
+3. Select **View trace** and inspect stage 15. This is where the simulated call reaches a REST handler. Close the dialog and expand **Read the code**. Try the challenge to record your progress.
+4. Select **All 18 phases** and open an exercise. Tick a phase when you can explain the evidence yourself. The score on the dashboard covers the six guided lessons. **Practice** revisits missed questions.
+5. To explore the code alongside the app, [download the source ZIP](https://github.com/adamhearst5-byte/api-learning-lab/archive/refs/heads/phase-7a-adviser-identity.zip), extract it and open the folder in your IDE. Find the path printed on each phase card. Phase 2 has an offline source viewer if you cannot install an editor.
+6. Select **How to use → Print / Save PDF** for two A4 sheets, or use [the supplied PDF](API-Lab-Guide.pdf). Share the ZIP and guide together. Each person opens their own copy.
 
-**Already running?** Open [How to use API Lab](http://127.0.0.1:5173/learn/guide) and choose **Print / Save PDF** for two A4 sheets. Sheet 1 covers setup and the first lesson. Sheet 2 covers navigation, exercises and troubleshooting.
+**Who are the learners?** You are practising with a fictional support portal. Its learner records are sample data. The two advisers let you compare different permissions. They have no passwords or connection to your workplace. In the sandbox choose the read-only adviser and try learner-002. Compare the result with the same record under the other role.
 
-## Sheet 1 · Get started
+**What stays saved?** The tab holds your fictional service data, trace history and current exercises. Reloading resets the services. The browser saves lesson progress, phase ticks and revision scores locally when permitted. Moving the file, switching profiles, private browsing or site-data restrictions can prevent recovery. Copy the final assessment’s revision plan before leaving the page.
+
+**What if my work PC blocks local HTML?** Follow your organisation’s policy. Ask IT for an approved HTTPS location for the single file. No proxy changes, extensions, credentials, Docker or local port access are needed. Only use fictional values. Viewing linked source files online requires access to GitHub.
+
+[Apprentice practice sheet](practice-sheet.md) · [Final assessment](final-assessment.md) · [How the simulation works](browser-edition.md)
+
+## Optional Node edition
+
+Use this section only to practise with real loopback HTTP calls on a computer where development tools are permitted. The localhost links below require the Node edition.
 
 ### Set up once
 
@@ -37,13 +50,13 @@ Keep the terminal open. When the server is ready, open **[http://127.0.0.1:5173/
 2. Select **Run request**. Look for the method `POST` and the destination `/graphql`.
 3. Find **HTTP 200** in the response. Follow `data → learnerProfile → displayName` to **Example Learner One**. The status tells you how the request went. The body contains the name.
 4. Expand **Read the code** to see a highlighted line from the project. Select **View trace**. At stage 15, find the service that handled the lookup. Close the trace.
-5. Try the lesson challenge. Read the feedback and retry if necessary. Completing the experiment and answering correctly completes the lesson. Return to **Dashboard** to check **My progress**.
+5. Try the lesson challenge. Read the feedback and retry if necessary. Completing the experiment and answering correctly completes the lesson. Return to **Dashboard** to check **Core progress**.
 
 ### Stop and resume
 
 Press **Ctrl+C** in the terminal to stop the lab. Your next visit only needs `npm run dev` in the project folder and the same browser address. Restarting resets the fictional API records. The browser keeps your learning progress separately.
 
-## Sheet 2 · Find your way around
+### Find your way around the Node edition
 
 | Open | What to try |
 |---|---|

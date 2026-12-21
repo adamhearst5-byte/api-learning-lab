@@ -169,3 +169,14 @@
     width: 100%;
   }
 }
+.curl-output {
+  min-width: 0;
+  overflow: auto;
+  max-height: 340px;
+  background: #172341;
+  color: white;
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+}

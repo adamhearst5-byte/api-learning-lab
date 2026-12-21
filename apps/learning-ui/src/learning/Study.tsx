@@ -1,3 +1,4 @@
+import { LabLink, inBrowser } from '../links';
 import { SourcePanel } from './SourcePanel';
 import { Terms } from './Terms';
 import { useEffect, useState } from 'react';
@@ -52,7 +53,7 @@ function Score() {
   const passed = questions.filter((c) => results[c.key]?.right).length;
   return (
     <section className="study-card study-score">
-      <h2>My progress</h2>
+      <h2>Core progress</h2>
       <div className="study-stats">
         <div
           className="study-ring"
@@ -189,20 +190,22 @@ export function Dashboard() {
         <Summit />
         <div className="study-copy">
           <div className="study-overline">
-            <Flag /> {finished ? 'Course complete' : resume ? 'Continue learning' : 'Up next'}
+            <Flag /> {finished ? 'Foundations complete' : resume ? 'Continue learning' : 'Up next'}
             <span /> Lesson {number(lesson)} of {String(lessons.length).padStart(2, '0')}
           </div>
           <h1>{lesson.title}</h1>
           <p>
             {lesson.id === 'http'
-              ? 'Send a real request, read the response and see what happens behind the scenes.'
+              ? inBrowser
+                ? 'Send a query, inspect the response and trace how the browser simulates each API.'
+                : 'Send a real request, read the response and see what happens behind the scenes.'
               : lesson.summary}
           </p>
           <div className="lab-actions">
-            <a className="lab-cta" href={route(lesson)}>
+            <LabLink className="lab-cta" href={route(lesson)}>
               {finished ? 'Review lesson' : resume ? 'Resume lesson' : 'Start lesson'}
               <ArrowRight />
-            </a>
+            </LabLink>
             <small>
               <Clock3 />
               {lesson.minutes} min
@@ -240,7 +243,7 @@ export function Dashboard() {
               )
                 return null;
               return (
-                <a key={l.id} href={route(l)} className={'study-row theme-' + l.id}>
+                <LabLink key={l.id} href={route(l)} className={'study-row theme-' + l.id}>
                   <div className="study-tile">
                     <Icon />
                   </div>
@@ -257,7 +260,7 @@ export function Dashboard() {
                     {l.minutes} min
                   </div>
                   <ChevronRight />
-                </a>
+                </LabLink>
               );
             })}
             <div className="study-empty">
@@ -271,29 +274,37 @@ export function Dashboard() {
           <Quick />
         </aside>
       </div>
+      <LabLink className="work-intro" href="/learn/workshops">
+        <GraduationCap />
+        <span>
+          <strong>Explore all 18 phases</strong>Choose a workshop on sign-in, testing, deployment or
+          the final project.
+        </span>
+        <ArrowRight />
+      </LabLink>
       <div className="study-resources">
-        <a href="/learn/debug">
+        <LabLink href="/learn/debug">
           <Bug />
           Debugging lab
           <ChevronRight />
-        </a>
-        <a href="/learn/http">
+        </LabLink>
+        <LabLink href="/learn/http">
           <CodeXml />
           curl &amp; Bruno
           <ChevronRight />
-        </a>
-        <a href="/learn/tests">
+        </LabLink>
+        <LabLink href="/learn/tests">
           <TestTube2 />
           API test bench <ChevronRight />
-        </a>
-        <a href="/learn/architecture">
+        </LabLink>
+        <LabLink href="/learn/architecture">
           <Compass />
           Architecture explorer <ChevronRight />
-        </a>
-        <a href="/learn/guide">
+        </LabLink>
+        <LabLink href="/learn/guide">
           <BookOpen />
           Printable guides <ChevronRight />
-        </a>
+        </LabLink>
       </div>
     </>
   );
@@ -310,10 +321,10 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
   return (
     <article className="study-lesson">
       <div className="study-crumb">
-        <a className="lab-link" href="/learn">
+        <LabLink className="lab-link" href="/learn">
           <ArrowLeft />
           Learning path
-        </a>
+        </LabLink>
         <small>
           Lesson {number(lesson)} of {String(lessons.length).padStart(2, '0')} · {lesson.minutes}{' '}
           min
@@ -323,7 +334,7 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
       <h1>{lesson.title}</h1>
       <div className="term-tip">
         Hover over or tap a dotted term to see what it means.{' '}
-        <a href="/learn/glossary">Open glossary</a>
+        <LabLink href="/learn/glossary">Open glossary</LabLink>
       </div>
       <p className="study-lead">
         <Terms text={lesson.concept} />
@@ -365,7 +376,7 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
           <p>
             <Terms text={lesson.inspect} />
           </p>
-          <a
+          <LabLink
             className="lab-link"
             href={
               id === 'trace'
@@ -385,8 +396,8 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
                   ? 'Test the response'
                   : 'Try the playground'}
             <ArrowRight />
-          </a>
-          <a
+          </LabLink>
+          <LabLink
             className="lab-link"
             href={
               'https://github.com/adamhearst5-byte/api-learning-lab/blob/phase-7a-adviser-identity/' +
@@ -397,18 +408,18 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
           >
             <CodeXml />
             Study the source <ExternalLink />
-          </a>
+          </LabLink>
         </aside>
       </div>
       <div className="study-heading">
-        <a className="lab-link" href="/learn">
+        <LabLink className="lab-link" href="/learn">
           <ArrowLeft />
           Dashboard
-        </a>
-        <a id="study-next" className="lab-link" href={next ? route(next) : '/learn/practice'}>
+        </LabLink>
+        <LabLink id="study-next" className="lab-link" href={next ? route(next) : '/learn/practice'}>
           {next ? 'Lesson ' + number(next) : 'Practise all topics'}
           <ArrowRight />
-        </a>
+        </LabLink>
       </div>
     </article>
   );
@@ -431,21 +442,24 @@ export function Practice() {
       <div className="study-title">
         <div>
           <h1>Practice</h1>
+          <LabLink className="lab-link" href="/learn/workshops">
+            Browse all 18 phases <ArrowRight />
+          </LabLink>
           <p>Missed questions come first. Correct answers come back after 1, 3, 7 and 14 days.</p>
         </div>
         <div className="lab-actions">
-          <a className="lab-link" href="/learn/http">
+          <LabLink className="lab-link" href="/learn/http">
             <CodeXml />
             curl &amp; Bruno
-          </a>
-          <a className="lab-link" href="/learn/debug">
+          </LabLink>
+          <LabLink className="lab-link" href="/learn/debug">
             <Bug />
             Debugging lab
-          </a>
-          <a className="lab-cta" href="/learn/tests">
+          </LabLink>
+          <LabLink className="lab-cta" href="/learn/tests">
             <TestTube2 />
             API test bench
-          </a>
+          </LabLink>
         </div>
       </div>
       <div className="study-columns">
@@ -470,10 +484,10 @@ export function Practice() {
           </div>
           {card ? (
             <>
-              <a className="lab-link" href={route(card.lesson)}>
+              <LabLink className="lab-link" href={route(card.lesson)}>
                 <GraduationCap />
                 {card.lesson.title} <ArrowRight />
-              </a>
+              </LabLink>
               <Quiz
                 key={card.key + topic}
                 card={card}
@@ -500,10 +514,10 @@ export function Practice() {
             <h2>Topics to review</h2>
             {review.length ? (
               review.map((l) => (
-                <a key={l.id} className="lab-link" href={route(l)}>
+                <LabLink key={l.id} className="lab-link" href={route(l)}>
                   {l.title}
                   <ArrowRight />
-                </a>
+                </LabLink>
               ))
             ) : (
               <p>No reviews due. Pick a topic or test a real response in the API test bench.</p>

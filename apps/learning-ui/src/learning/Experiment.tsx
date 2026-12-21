@@ -131,7 +131,7 @@ const create: Sample = {
 const lessons: Record<string, { samples: Sample[]; prompt: string }> = {
   http: {
     samples: [basic],
-    prompt: 'Send this query to the local API. Find the HTTP status and the name in the response.',
+    prompt: 'Send this query to the lab API. Find the HTTP status and the name in the response.',
   },
   graphql: {
     samples: [basic, expanded],
@@ -152,7 +152,7 @@ const lessons: Record<string, { samples: Sample[]; prompt: string }> = {
   writes: {
     samples: [create],
     prompt:
-      'Run twice. This writes one fictional case to the sandbox and reuses the same key on every repeat. Restart the server to clear it.',
+      'Run twice. This writes one fictional case to the sandbox and reuses the same key on every repeat. Reload the standalone file or restart the Node lab to clear it.',
   },
 };
 const examples = [basic, expanded, all, empty, absent, denied];
@@ -310,8 +310,7 @@ export function Experiment({ lessonId, onSuccess }: { lessonId?: string; onSucce
         }
       }
     } catch {
-      if (!controller.signal.aborted)
-        setError('No usable response. Check the local server and try again.');
+      if (!controller.signal.aborted) setError('No usable response. Reload the lab and try again.');
     } finally {
       active.current = null;
       if (!controller.signal.aborted) setBusy(false);
@@ -334,7 +333,7 @@ export function Experiment({ lessonId, onSuccess }: { lessonId?: string; onSucce
     (!match
       ? 'Unexpected result. Compare the response with the instructions, then try again.'
       : differentCase
-        ? 'The case ID changed. Check whether the server restarted. Reload the lesson and try both runs again.'
+        ? 'The case ID changed. Check whether the lab was reset. Reload the lesson and try both runs again.'
         : writing && done
           ? 'The same requestId came back. The service recognised the repeated key and returned the original result.'
           : sample.explanation);

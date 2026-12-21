@@ -102,6 +102,7 @@ it('rejects corrupt and unrecognised saved progress, including unearned completi
     }),
   );
   expect(stored).toEqual({
+    reviewed: [],
     visited: [],
     experiments: ['errors'],
     completed: ['errors'],
@@ -138,4 +139,19 @@ it('blocks free-form writes and invalid variables before sending', async () => {
   await user.click(screen.getByRole('button', { name: 'Run request' }));
   await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('JSON object'));
   expect(send).not.toHaveBeenCalled();
+});
+
+it('keeps phase self-assessments separate from earned scores and allows only known phases', async () => {
+  const user = userEvent.setup();
+  render(<LearningApp />);
+  await user.click(screen.getByRole('link', { name: /Explore all 18 phases/ }));
+  const phase = await screen.findByRole('checkbox', { name: 'Reviewed phase 15' });
+  await user.click(phase);
+  expect(decode(localStorage.getItem(storageKey)).reviewed).toEqual([15]);
+  expect(useCourse.getState().data.completed).toEqual([]);
+  expect(decode(JSON.stringify({ reviewed: [15, 15, '1', -1, 18, 19] })).reviewed).toEqual([
+    15, 18,
+  ]);
+  await user.click(phase);
+  expect(decode(localStorage.getItem(storageKey)).reviewed).toEqual([]);
 });

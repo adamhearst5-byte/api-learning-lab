@@ -2,7 +2,11 @@
 
 **Can a request return HTTP 200 and still fail to find a learner?** Try the same read through the catalogue, GraphQL and the optional downstream gateway.
 
-## Prepare two windows
+## Browser practice
+
+From **All 18 phases**, choose Phase 9. Select a learner and predict both statuses. Choose **Run both requests** and compare the JSON side by side. Repeat for each of the four cases. Expand the optional commands to read the equivalent curl examples. You can complete this exercise without a terminal or Bruno.
+
+## Optional Node practice · prepare two windows
 
 1. In the repository root, run `npm ci` once. Run `npm run dev` and leave it running.
 2. Open [HTTP with curl and Bruno](http://127.0.0.1:5173/learn/http). Pick your terminal and the enrolled learner.

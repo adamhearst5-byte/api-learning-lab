@@ -1,3 +1,4 @@
+import { labUrl, currentPath, inBrowser } from './links';
 import { useApolloClient } from '@apollo/client/react';
 import { LearnerOverviewDocument } from './generated/portal';
 import { useEffect, useRef, useState } from 'react';
@@ -11,7 +12,7 @@ import { Terms } from './learning/Terms';
 const timeline = '/learn/trace';
 const inspector = '/learn/inspector';
 export function openActivity() {
-  history.replaceState(null, '', timeline);
+  history.replaceState(null, '', labUrl(timeline));
   window.dispatchEvent(new Event('popstate'));
 }
 
@@ -33,14 +34,14 @@ export function ActivityLog() {
       setRunning(false);
     }
   }
-  const [path, setPath] = useState(location.pathname);
+  const [path, setPath] = useState(currentPath());
   const role = usePortal((s) => s.role);
   const activity = usePortal((s) => s.activity);
   const [selected, select] = useState('');
   const [search, setSearch] = useState('');
   useEffect(() => {
     const sync = () => {
-      setPath(location.pathname);
+      setPath(currentPath());
       select('');
       setSearch('');
     };
@@ -49,7 +50,7 @@ export function ActivityLog() {
   }, []);
   if (path !== timeline && path !== inspector) return null;
   function navigate(next: string) {
-    history.replaceState(null, '', next);
+    history.replaceState(null, '', labUrl(next));
     setPath(next);
   }
   const matches = activity.filter((a) => a.id.includes(search.trim().toLowerCase()));
@@ -249,8 +250,8 @@ function Timeline({
     window.addEventListener('resize', showActive);
     return () => window.removeEventListener('resize', showActive);
   }, [active]);
-  const meta = stages[active - 1]!;
   const items = events.filter((e) => e.stage === active);
+  const meta = items[0] ?? stages[active - 1]!;
   const inactive = (stage: number) =>
     unknown && stage >= 4 && stage <= 20 ? 'Unknown' : 'Skipped';
   const direct = events.some((e) => e.stage === 15) && !events.some((e) => e.stage === 14);
@@ -307,7 +308,11 @@ function Timeline({
           <p>
             <Terms text={meta.explanation} />
           </p>
-          {meta.simulated && <strong className="trace-label">Local simulation</strong>}
+          {(inBrowser || meta.simulated) && (
+            <strong className="trace-label">
+              {inBrowser ? 'Browser simulation' : 'Local simulation'}
+            </strong>
+          )}
           {!items.length && (
             <p>
               {inactive(active)} ·{' '}

@@ -1,8 +1,75 @@
+import { LabLink, inBrowser } from '../links';
 import { Terms } from './Terms';
 import { useState } from 'react';
 import { ArrowRight, Check, Copy, Terminal } from 'lucide-react';
 import './http-lab.css';
 
+import {
+  createLabStore,
+  createModuleCatalogueApi,
+  MODULE_CATALOGUE_AUDIENCE,
+  MODULE_CATALOGUE_SCOPES,
+} from '@lab/fictional-api-core';
+const query =
+  'query GetStudyModules($id: ID!) { studyModules(learnerId: $id) { moduleId title credits } }';
+function Compare({ id }: { id: string }) {
+  const [result, set] = useState<string[]>([]);
+  const [busy, wait] = useState(false);
+  async function run() {
+    wait(true);
+    try {
+      const rest = createModuleCatalogueApi({
+        store: createLabStore(),
+        now: () => new Date(),
+        newId: () => crypto.randomUUID(),
+        verifyToken: async (label) =>
+          label === 'demo-modules'
+            ? {
+                subject: 'course',
+                audience: MODULE_CATALOGUE_AUDIENCE,
+                scopes: [MODULE_CATALOGUE_SCOPES.read],
+              }
+            : null,
+      });
+      const direct = await rest.handle({
+        method: 'GET',
+        path: '/learners/' + id + '/modules',
+        headers: { authorization: 'Bearer demo-modules' },
+      });
+      const graph = await fetch('/graphql', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: 'Bearer demo-reader',
+          'x-channel': 'LEARNING_PORTAL',
+        },
+        body: JSON.stringify({ query, variables: { id } }),
+      });
+      set([
+        'REST · HTTP ' + direct.status + '\n' + JSON.stringify(direct.body, null, 2),
+        'GraphQL · HTTP ' + graph.status + '\n' + JSON.stringify(await graph.json(), null, 2),
+      ]);
+    } catch {
+      set(['Unable to compare responses. Reload and try again.']);
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <div>
+      <button className="primary" disabled={busy} onClick={() => void run()}>
+        Run both requests
+      </button>
+      <div className="curl-commands" aria-live="polite">
+        {result.map((text) => (
+          <pre className="curl-output" key={text}>
+            {text}
+          </pre>
+        ))}
+      </div>
+    </div>
+  );
+}
 const lookups = [
   {
     id: 'learner-001',
@@ -54,8 +121,7 @@ function command(route: Route, id: string, windows: boolean) {
     );
   }
   const body = JSON.stringify({
-    query:
-      'query GetStudyModules($id: ID!) { studyModules(learnerId: $id) { moduleId title credits } }',
+    query,
     variables: { id },
   });
   const post =
@@ -113,9 +179,9 @@ export function HttpLab() {
       <div className="curl-start">
         <Terminal />
         <div>
-          Leave <code>npm run dev</code> running. Open a second terminal on the same computer. These
-          requests only read fictional data. The demo labels simulate permissions. Never paste real
-          credentials.
+          Use <strong>Run both requests</strong> below. REST runs in memory and GraphQL uses{' '}
+          {inBrowser ? 'the browser simulation' : 'the local service'}. These requests only read
+          fictional data. The demo labels simulate permissions. Never paste real credentials.
         </div>
       </div>
       <div className="curl-panel">
@@ -140,25 +206,26 @@ export function HttpLab() {
             </button>
           </div>
         </div>
-        <p>
-          Copy each command into your terminal and press Enter. Look for the HTTP status on the
-          first line and the JSON body below the headers.
-        </p>
-        <div key={current.id + String(windows)} className="curl-commands">
-          <Snippet route="REST" id={current.id} windows={windows} />
-          <Snippet route="GraphQL" id={current.id} windows={windows} />
-        </div>
-        <p>
-          The REST address includes the learner ID. GraphQL sends it in <code>variables.id</code> to
-          one endpoint. The <code>-i</code> flag includes headers. The GraphQL command uses POST to
-          send a read-only query.
-        </p>
+        <p>Predict the HTTP statuses and compare the JSON bodies.</p>
+        <Compare key={current.id} id={current.id} />
+        <details>
+          <summary>Optional commands for a computer running the Node lab</summary>
+          <div key={current.id + String(windows)} className="curl-commands">
+            <Snippet route="REST" id={current.id} windows={windows} />
+            <Snippet route="GraphQL" id={current.id} windows={windows} />
+          </div>
+          <p>
+            The REST address includes the learner ID. GraphQL sends it in <code>variables.id</code>{' '}
+            to one endpoint. The <code>-i</code> flag includes headers. The GraphQL command uses
+            POST to send a read-only query.
+          </p>
+        </details>
       </div>
       <div className="curl-panel">
         <h2>2. Predict, compare and retry</h2>
         <p>
           Change the test case above. Predict both status codes and decide whether each response
-          will contain a list, an empty list or an error. Run the new commands before checking your
+          will contain a list, an empty list or an error. Run both requests before checking your
           answer.
         </p>
         <details key={current.id}>
@@ -202,9 +269,10 @@ export function HttpLab() {
         <details>
           <summary>Extra challenge · Add the downstream gateway</summary>
           <p>
-            Stop the server with Ctrl+C and start <code>npm run dev -- --gateway</code>. Choose
-            learner-001 and compare this response with the direct REST request. Port 4105 checks the
-            application label before forwarding to port 4102.
+            In the optional local Node lab, stop the server with Ctrl+C and start{' '}
+            <code>npm run dev -- --gateway</code>. Choose learner-001 and compare this response with
+            the direct REST request. Port 4105 checks the application label before forwarding to
+            port 4102.
           </p>
           <Snippet
             key={current.id + String(windows)}
@@ -217,9 +285,9 @@ export function HttpLab() {
             details. Compare that with the GraphQL field error.
           </p>
         </details>
-        <a className="lab-link" href="/learn/tests">
+        <LabLink className="lab-link" href="/learn/tests">
           Turn a prediction into an API test <ArrowRight />
-        </a>
+        </LabLink>
       </div>
     </section>
   );

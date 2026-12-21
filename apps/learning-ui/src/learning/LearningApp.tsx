@@ -1,3 +1,5 @@
+import { LabLink, currentPath, inBrowser } from '../links';
+import mark from '../lab.svg?inline';
 import { lazy, Suspense, useEffect, useState, type MouseEvent } from 'react';
 import {
   LayoutDashboard,
@@ -24,6 +26,36 @@ import { Glossary } from './Terms';
 import './learning.css';
 
 const tools: Record<string, { title: string; page: string; component: React.ComponentType }> = {
+  '/learn/workshops': {
+    title: 'All 18 phases',
+    page: '/learn/workshops',
+    component: lazy(async () => ({ default: (await import('./Workshops')).Workshops })),
+  },
+  '/learn/identity': {
+    title: 'Identity lab',
+    page: '/learn/workshops',
+    component: lazy(async () => ({ default: (await import('./IdentityLab')).IdentityLab })),
+  },
+  '/learn/faults': {
+    title: 'Fault workshop',
+    page: '/learn/workshops',
+    component: lazy(async () => ({ default: (await import('./FaultLab')).FaultLab })),
+  },
+  '/learn/ops': {
+    title: 'Operations lab',
+    page: '/learn/workshops',
+    component: lazy(async () => ({ default: (await import('./OpsLab')).OpsLab })),
+  },
+  '/learn/final': {
+    title: 'Capstone and assessment',
+    page: '/learn/workshops',
+    component: lazy(async () => ({ default: (await import('./FinalLab')).FinalLab })),
+  },
+  '/learn/code': {
+    title: 'IDE walkthrough',
+    page: '/learn/workshops',
+    component: lazy(async () => ({ default: (await import('./CodeLab')).CodeLab })),
+  },
   '/learn/architecture': {
     title: 'Architecture explorer',
     page: '/learn/architecture',
@@ -75,14 +107,15 @@ function Settings({ close, onReset }: { close: () => void; onReset: () => void }
         attempted
       </p>
       <p>
-        Your course history belongs to you across both demo roles. Only lesson IDs, experiment
-        completion and practice scores and review times are saved. The sandbox resets when the local
-        server restarts.
+        Your course history belongs to you across both demo roles. Only phase ticks, lesson IDs,
+        experiment completion and practice scores and review times are saved. The sandbox resets{' '}
+        {inBrowser ? 'when you reload the file.' : 'when the local server restarts.'}
       </p>
       {confirm ? (
         <>
           <p role="alert">
-            Clear all lesson progress and practice history in this browser? You cannot undo this.
+            Clear all phase ticks, lesson progress and practice history in this browser? You cannot
+            undo this.
           </p>
           <div className="lab-actions">
             <button onClick={() => setConfirm(false)}>Cancel</button>
@@ -109,7 +142,7 @@ function Settings({ close, onReset }: { close: () => void; onReset: () => void }
 }
 
 function pagePath() {
-  return location.pathname.replace(/\/$/, '') || '/learn';
+  return currentPath().replace(/\/$/, '') || '/learn';
 }
 export function LearningApp() {
   const [path, change] = useState(pagePath);
@@ -128,7 +161,11 @@ export function LearningApp() {
       toggle(false);
     };
     window.addEventListener('popstate', sync);
-    return () => window.removeEventListener('popstate', sync);
+    window.addEventListener('hashchange', sync);
+    return () => {
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener('hashchange', sync);
+    };
   }, []);
   useEffect(() => {
     document.title = title + ' · API Learning Lab';
@@ -157,34 +194,34 @@ export function LearningApp() {
     <div className="learning" onClick={navigate}>
       <div className="lab-top">
         <div className="lab-width lab-bar">
-          <a className="lab-logo" href="/learn">
-            <img src="/lab.svg" alt="" />
+          <LabLink className="lab-logo" href="/learn">
+            <img src={mark} alt="" />
             API Lab
-          </a>
+          </LabLink>
           <nav
             className={'lab-links' + (menu ? ' mobile-open' : '')}
             aria-label="Learning"
             id="lab-links"
           >
             {links.map(([url, label, Icon]) => (
-              <a key={url} href={url} aria-current={page === url ? 'page' : undefined}>
+              <LabLink key={url} href={url} aria-current={page === url ? 'page' : undefined}>
                 <Icon />
                 {label}
-              </a>
+              </LabLink>
             ))}
           </nav>
           <div className="lab-space" />
-          <a
+          <LabLink
             className="lab-dictionary"
             href="/learn/glossary"
             aria-label="Glossary"
             title="Glossary"
           >
             <BookA />
-          </a>
-          <a href="/portal" className="lab-sandbox">
+          </LabLink>
+          <LabLink href="/portal" className="lab-sandbox">
             Sandbox <ArrowUpRight />
-          </a>
+          </LabLink>
           <button
             className="icon lab-settings"
             aria-label="Progress settings"
@@ -207,12 +244,29 @@ export function LearningApp() {
           </button>
         </div>
       </div>
+      {inBrowser && (
+        <div className="web-banner">
+          <div className="lab-width">
+            <strong>Browser simulation</strong> · Fictional data stays in this tab.{' '}
+            <LabLink href="/learn/workshops">All 18 phases →</LabLink>
+          </div>
+        </div>
+      )}
       {temporary && (
         <p className="lab-width lab-alert" role="status">
           Browser storage unavailable. Progress lasts until you reload or leave this page.
         </p>
       )}
       <main className="lab-width lab-main" tabIndex={-1}>
+        {page === '/learn/workshops' && path !== page && (
+          <LabLink
+            className="lab-link work-back"
+            style={{ marginBottom: 18 }}
+            href="/learn/workshops"
+          >
+            ← All 18 phases
+          </LabLink>
+        )}
         <Recovery key={path + generation}>
           {lesson ? (
             <LessonPage lesson={lesson} />
@@ -229,29 +283,32 @@ export function LearningApp() {
               <div className="study-title">
                 <div>
                   <h1>GraphQL playground</h1>
-                  <p>Experiment with the local API. Both demo roles work without a sign-in.</p>
+                  <p>
+                    Experiment with the {inBrowser ? 'in-browser' : 'local'} API. Both demo roles
+                    work without a sign-in.
+                  </p>
                 </div>
-                <a className="lab-link" href="/learn/tests">
+                <LabLink className="lab-link" href="/learn/tests">
                   API test bench <ArrowRight />
-                </a>
+                </LabLink>
               </div>
               <Experiment />
               <div className="lab-actions lab-under">
-                <a className="lab-link" href="/learn/lesson/graphql">
+                <LabLink className="lab-link" href="/learn/lesson/graphql">
                   Learn how queries work <ArrowRight />
-                </a>
-                <a className="lab-link" href="/portal">
+                </LabLink>
+                <LabLink className="lab-link" href="/portal">
                   Try a write in the sandbox <ExternalLink />
-                </a>
+                </LabLink>
               </div>
             </>
           ) : (
             <>
               <h1>Page unavailable</h1>
               <p>
-                <a className="lab-link" href="/learn">
+                <LabLink className="lab-link" href="/learn">
                   Go to the dashboard
-                </a>
+                </LabLink>
               </p>
             </>
           )}

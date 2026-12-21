@@ -1,3 +1,4 @@
+import { LabLink, inBrowser } from './links';
 import { event } from '@lab/request-tracing';
 import { ActivityLog, openActivity } from './ActivityLog';
 import { useMemo, useState, useEffect } from 'react';
@@ -33,12 +34,21 @@ import { Requests } from './Requests';
 import { Campus } from './Campus';
 
 function Nav() {
+  useEffect(() => {
+    document.title = 'Practice sandbox · API Learning Lab';
+    window.scrollTo?.(0, 0);
+  }, []);
   const { role, setRole } = usePortal();
   return (
     <nav aria-label="Portal">
       <div className="lab-return">
         <div className="wrap">
-          <a href="/learn">← API Lab</a> <span>Practice sandbox · Fictional data</span>
+          <LabLink href="/learn">← API Lab</LabLink>{' '}
+          <span>
+            {inBrowser
+              ? 'Browser simulation · Fictional data'
+              : 'Practice sandbox · Fictional data'}
+          </span>
         </div>
       </div>
       <div className="wrap nav">

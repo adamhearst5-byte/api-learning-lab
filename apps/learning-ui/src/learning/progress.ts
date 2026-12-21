@@ -15,13 +15,14 @@ interface Result {
 }
 export interface Progress {
   last?: string;
+  reviewed: number[];
   visited: string[];
   experiments: string[];
   completed: string[];
   results: Record<string, Result>;
 }
 function empty(): Progress {
-  return { visited: [], experiments: [], completed: [], results: {} };
+  return { reviewed: [], visited: [], experiments: [], completed: [], results: {} };
 }
 const validLesson = (id: unknown): id is string => lessons.some((lesson) => lesson.id === id);
 function lessonIds(value: unknown) {
@@ -35,6 +36,9 @@ export function decode(raw: string | null): Progress {
   if (!raw) return result;
   try {
     const saved = JSON.parse(raw);
+    result.reviewed = Array.from({ length: 18 }, (_, i) => i + 1).filter(
+      (n) => Array.isArray(saved?.reviewed) && saved.reviewed.includes(n),
+    );
     result.last = validLesson(saved?.last) ? saved.last : undefined;
     result.visited = lessonIds(saved?.visited);
     result.experiments = lessonIds(saved?.experiments);
@@ -110,6 +114,7 @@ export const useCourse = create<{
   visit: (id: string) => void;
   run: (id: string) => void;
   answer: (card: Card, right: boolean, lessonCheck: boolean) => void;
+  review: (phase: number) => void;
   reset: () => void;
 }>((set) => ({
   ...load(),
@@ -123,5 +128,14 @@ export const useCourse = create<{
         next.completed = add(next.completed, id);
       return save(next);
     }),
+  review: (phase) =>
+    set(({ data }) =>
+      save({
+        ...data,
+        reviewed: data.reviewed.includes(phase)
+          ? data.reviewed.filter((n) => n !== phase)
+          : [...data.reviewed, phase],
+      }),
+    ),
   reset: () => set(save(empty())),
 }));

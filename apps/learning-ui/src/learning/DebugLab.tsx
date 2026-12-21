@@ -1,3 +1,4 @@
+import { LabLink } from '../links';
 import { Terms } from './Terms';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Bug, CheckCircle2, ChevronRight, Play, RotateCcw } from 'lucide-react';
@@ -339,9 +340,7 @@ function Investigation({
           </div>
         </>
       )}
-      {offline && (
-        <p role="alert">No usable response. Check that the local lab is running and retry.</p>
-      )}
+      {offline && <p role="alert">No usable response. Reload the lab and retry.</p>}
     </section>
   );
 }
@@ -380,12 +379,12 @@ export function DebugLab() {
               <ChevronRight />
             </button>
           ))}
-          <a href="/learn/lesson/errors">
+          <LabLink href="/learn/lesson/errors">
             Review error handling <ArrowRight />
-          </a>
-          <a href="/learn/tests">
+          </LabLink>
+          <LabLink href="/learn/tests">
             Test response contracts <ArrowRight />
-          </a>
+          </LabLink>
         </div>
         <Investigation
           key={selected}

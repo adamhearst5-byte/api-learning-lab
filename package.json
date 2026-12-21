@@ -14,7 +14,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json && tsc -p apps/learning-ui/tsconfig.json",
     "test": "node --import tsx --test \"packages/*/test/*.test.ts\" \"apps/*/test/*.test.ts\"",
-    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run test:ui && vite build apps/learning-ui",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run test:ui && vite build apps/learning-ui && node --import tsx apps/learning-ui/build-web.ts",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write \"**/*.{ts,tsx,js,css,html}\" \"**/package.json\" \".github/workflows/*.yml\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,css,html}\" \"**/package.json\" \".github/workflows/*.yml\"",
@@ -25,7 +25,9 @@
     "precheck": "npm run codegen",
     "test:ui": "vitest run --environment jsdom apps/learning-ui/test",
     "build:ui": "npm run codegen && vite build apps/learning-ui",
-    "dev:backend": "node --import tsx apps/demo-bff/src/start.ts"
+    "dev:backend": "node --import tsx apps/demo-bff/src/start.ts",
+    "build:web": "npm run codegen && node --import tsx apps/learning-ui/build-web.ts",
+    "test:web": "node --import tsx apps/learning-ui/web-check.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -34,6 +36,7 @@
     "prettier": "3.10.3",
     "tsx": "4.23.12",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.76.0"
+    "typescript-eslint": "8.76.0",
+    "playwright-core": "1.66.1"
   }
 }

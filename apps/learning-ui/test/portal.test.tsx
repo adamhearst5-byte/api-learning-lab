@@ -18,6 +18,7 @@ const profile = {
 const data = { learnerProfile: profile, studyModules: [], supportRequests: [] };
 const reply = (body: unknown) => Response.json(body);
 beforeEach(() => {
+  vi.stubGlobal('scrollTo', vi.fn());
   usePortal.getState().setRole('adviser');
 });
 afterEach(() => {

@@ -4,28 +4,19 @@
 
 All advisers, learners, organisations, services and records are invented. Public technology names refer to the tools being taught. Use synthetic data throughout.
 
-**Runnable today.** `npm run dev` opens the [personal course](start-here.md) at the root and starts the React sandbox, the GraphQL backend-for-frontend (BFF) and four REST listeners on loopback. Bruno can call them directly. The BFF uses local labels and calls three services directly or through the optional downstream gateway. [Try the first query](first-graphql-request.md). Open **API activity** to [trace a request](trace-a-request.md). The inbound gateway, signed tokens and MSAL integration are planned. Study Progress stays REST-only until the learner's Phase 17 exercise.
+## 0. Choose a runtime
 
-## 0. Local environment assumptions
+The [standalone browser edition](start-here.md) is the default course. Its only runtime requirement is a modern approved browser that supports JavaScript and Web Crypto on local files or HTTPS. Node, Docker, Git and a Microsoft account are unnecessary for the lessons. The built page uses fragment routes so its hosting directory can have any name.
 
-These are planning assumptions for the full local lab. The current API exercises only require the tools in the [README](../README.md).
+The optional Node edition uses the version in `.nvmrc`. Run `npm run dev` for Vite, Apollo Server and four loopback REST listeners. Add `-- --gateway` to model an additional network hop. Both modes use demo labels for the portal. The identity workshop runs independently. Study Progress remains a REST-only challenge in the starter.
 
-| Question | Assumed answer | If it is wrong |
-|---|---|---|
-| Repository name | `api-learning-lab` | Change one value (`LAB_BASE_PATH`); the Pages address and the Vite `base` follow from it |
-| Windows version | Windows 11, current build | Windows 10 22H2 also works with Docker Desktop on WSL2 |
-| Docker Desktop | Installed, WSL2 backend | Phase 14 adds the install and WSL2 steps |
-| Node.js and Git | Node version in `.nvmrc` and Git for Windows | Use the CI version for repeatable checks |
-| RAM | 16 GB | The lab is budgeted to stay under about 1.5 GB in total, so 8 GB is workable |
-| GitHub username | Unknown, written as `<your-username>` | Never needed in code; it only appears in the Pages address |
-
----
+The infrastructure and tenant diagrams below describe the design being taught. The operations lab models the relevant decisions and failure modes in browser memory. Software installation and live account sign-in are outside the learning path.
 
 ## 1. One codebase, two modes
 
 The portal has one business endpoint, `POST /graphql`. Only the BFF initiates downstream business requests. The learning tools can call isolated fixtures directly for comparison. A shared TypeScript core runs the schema, resolvers, services, contracts, mappers and fictional handlers. Hosts supply HTTP, clocks, IDs, token acquisition, verification and trace publishing. React, MSAL, Express and browser storage stay outside the shared packages.
 
-### Full local lab
+### Infrastructure model in the operations workshop
 
 ```mermaid
 flowchart TD
@@ -44,19 +35,21 @@ The diagram shows business traffic. Section 6 describes the two token exchanges.
 
 The **inbound gateway** checks the adviser's access token, required headers and request limits. The **downstream gateway** is a separate policy exercise. It accepts only the BFF's application identity, routes to a fixed list of services, checks the intended audience and applies quotas. In the gateway exercise, the BFF has no direct business route to the REST listeners. The gateway forwards the token for the selected API, which verifies it independently. The two gateway roles can use the same proxy code with separate policies.
 
-### GitHub Pages demo
+### Standalone file and static hosting
 
 ```mermaid
 flowchart TD
-    UI["Portal with simulated sign-in"] --> Worker["Service worker"]
-    Worker --> Ingress["Simulated inbound gateway"]
-    Ingress --> Core["Shared GraphQL resolvers and services"]
-    Core --> Outbound["Simulated downstream gateway"]
-    Outbound --> APIs["Shared REST handlers and fixtures"]
-    Worker --> Identity["Fictional session issuer"]
+    UI["React and Apollo"] --> Adapter["In-memory fetch adapter"]
+    Adapter --> Graph["Shared GraphQL resolvers"]
+    Graph --> Core["Services and contracts"]
+    Core --> APIs["Fictional REST handlers"]
+    APIs --> Store["Tab-local fixtures"]
+    Adapter --> Trace["Redacted timeline"]
+    UI --> Identity["Isolated sign-in exercise"]
+    UI --> Ops["Operations simulator"]
 ```
 
-The browser executes the shared logic and labels simulated hops in the timeline. The Pages build excludes the live identity adapter and requires no tenant, client secret or external login. The mode banner identifies both the host and the identity exercise.
+The [build](../apps/learning-ui/build-web.ts) inlines the application, fonts, icon, styles and notices. The [adapter](../apps/learning-ui/src/browser/install.ts) handles supported calls and rejects unknown paths. The page blocks outgoing connections. Source links open only by user action. No Service Worker is needed. The simulated exchanges appear in the built-in inspector. For real network observations, run the Node edition.
 
 ## 2. Follow one request
 
@@ -339,65 +332,39 @@ The collector will live in the BFF container with internal publishing only. Ngin
 
 ## 8. Demo-mode design
 
-### What is real and what is simulated
+### What runs in each mode
 
-| Part | Full local lab | GitHub Pages demo |
+| Part | Optional Node host | Browser edition |
 |---|---|---|
-| React, Apollo Client, cache | Real | Real |
-| GraphQL parsing and validation | Real (Apollo Server) | Real (same schema, executed in the service worker) |
-| Resolvers, services, mappers, Zod | Real | Real, same files |
-| Fictional API handlers and fixtures | Real, behind Express | Real, called in-process |
-| Token issue and validation | Local signed tokens with optional MSAL user sign-in | Fictional issuer with a throwaway browser key |
-| Nginx, both gateways, Express, network hops | Real | Simulated, flagged on every event |
-| Client secret | Real server-side value | Absent. The lab explains why it cannot exist here. |
-| Logs, metrics, Bruno | Real | Shown as examples and instructions only |
+| React, Apollo Client, cache | Shared | Shared |
+| GraphQL parsing and validation | Apollo Server | GraphQL.js on the same schema |
+| Resolvers, services, mappers, Zod | Shared | Shared |
+| REST handlers and fixtures | Behind Express | Called in memory |
+| Portal identity | Demo labels | Demo labels |
+| PKCE and MSAL exercises | Isolated browser workshop | Same workshop |
+| Transport | Loopback HTTP, optional downstream gateway | In-memory fetch adapter |
+| Deployment, logs, metrics | Operations exercise | Same simulation |
 
-### How the two modes stay in step
-
-1. **Shared code, not parallel code.** There is one resolver per operation, one schema, one set of Zod schemas and one fixture set. The demo has no copies to fall out of date.
-2. **A contract test suite.** Run the same synthetic operations and failures against both hosts using simulated sign-in. The live MSAL workshop has a separate local check. The test fails if the GraphQL results differ, or if the non-simulated trace stages differ in order or status.
-3. **A lint rule.** The shared packages may not import Node.js modules or browser globals. A violation fails the build.
-4. **One pipeline.** The workflow that publishes Pages runs the contract tests first.
-
-### GitHub Pages details
-
-- **Sub-path.** The site lives at `https://<your-username>.github.io/api-learning-lab/`, not at the root. The Vite `base`, the router's base name and the service worker's scope all come from one setting. If the app assumed the root, the page would load and every script and stylesheet request would return 404.
-- **Refreshing `/learn`.** Pages has no server-side routing, so a refresh on a client-side route asks for a file that does not exist. The build copies `index.html` to `404.html`, which Pages serves for unknown paths, and the router takes over. The trade-off, taught in Phase 15: that first response carries a 404 status. The alternative is hash-based routing.
-- **Mode switch.** `VITE_LAB_MODE=demo` or `local`, set at build time, visible to anyone, and used as the worked example of public configuration.
-- **No secrets.** The workflow needs none that you create. A build step scans the output for anything secret-shaped and fails if it finds it.
-
----
+Both modes run [contract tests](../apps/learning-ui/test/browser.test.tsx) against fictional records. Shared packages have a lint rule against importing Node modules or accessing browser globals. The browser page runs without a Service Worker or server rewrites. See [static hosting and verification](browser-edition.md).
 
 ## 9. Learning Lab layout
 
-The dashboard is the default entry at `/` and `/learn`. The [setup guide](start-here.md) lists the working paths. `/learn/lesson/{id}` offers guided requests and statically imported source excerpts. The editable playground is at `/learn/playground`. Practice links to `/learn/tests`, `/learn/http` and `/learn/debug`. `/learn/glossary` supplies searchable definitions and `/learn/guide` provides printable instructions.
+The Node lab uses the paths below. The file edition adds a `#` before the path, for example `index.html#/learn/identity`.
 
-The two areas below and the route table describe the wider target design. Some tools currently share a page. Deployment and live identity sections remain planned.
+| Route | Section |
+|---|---|
+| `/learn`, `/learn/lesson/{id}` | Dashboard and six guided experiments |
+| `/learn/workshops` | All 18 phases with separate self-assessment |
+| `/portal`, `/learn/trace`, `/learn/inspector` | Fictional portal and activity dialog |
+| `/learn/architecture`, `/learn/code` | Architecture explorer and IDE walkthrough |
+| `/learn/playground`, `/learn/http` | GraphQL editor and HTTP comparison |
+| `/learn/identity` | PKCE, policy, grants and MSAL rehearsal |
+| `/learn/debug`, `/learn/faults`, `/learn/tests` | Debugging, deterministic faults and API test bench |
+| `/learn/ops` | Operations and release review |
+| `/learn/practice`, `/learn/glossary`, `/learn/guide` | Revision, definitions and printable sheets |
+| `/learn/final` | Capstone and final assessment |
 
-- **`/portal`** — the Study Support Portal, the thing being studied. The API activity dialog shows recent actions and the trace for the selected operation.
-- **`/learn`** — the teaching area.
-
-| Route | Section | What you do there |
-|---|---|---|
-| `/learn` | Dashboard | See progress, weakest topics and the next suggested step |
-| `/learn/architecture` | Architecture explorer | Click any component for its twelve questions and its source |
-| `/learn/trace` | Request visualiser | Run an operation and step through the 22-stage timeline |
-| `/learn/inspector` | Request inspector | Expand each HTTP exchange; see HTTP status, GraphQL errors and domain errors separately |
-| `/learn/code` | Code and file explorer | Read annotated source; jump from a trace stage to the line responsible |
-| `/learn/graphql` | GraphQL lab | Edit operations and variables against the real schema |
-| `/learn/auth` | Authentication lab | Compare delegated access and app permissions, inspect synthetic tokens and diagnose audience failures |
-| `/learn/auth/msal` | MSAL workshop | Practise account selection, silent renewal, consent and interaction recovery. Live sign-in is local only |
-| `/learn/gateways` | Gateway explorer | Compare inbound and downstream decisions on the same trace, including a quota response |
-| `/learn/break` | Break the API | Pick a scenario, predict the outcome, run it, compare |
-| `/learn/debugging` | Debugging lab | The 403 exercise and the debugging method |
-| `/learn/errors` | Error lab | Each error category with a live example |
-| `/learn/security` | Security lab | Judge whether a proposed change is safe, then see why |
-| `/learn/bruno` | Bruno lab | Guided and partially configured requests |
-| `/learn/exercises` | Implementation exercises | The Study Progress integration and smaller tasks |
-| `/learn/quiz`, `/learn/flashcards` | Quizzes and flashcards | Weighted toward weak topics; missed items return on a spaced schedule |
-| `/learn/glossary` | Glossary | Every term, linked to where it appears in the code |
-
-- **Progress** is stored in the browser's `localStorage` under the versioned key `api-learning-lab.progress.v1`. Course scores and review times stay local. Experiment requests go to the local lab. Queries, replies and demo headers are excluded from saved progress.
+- **Progress** is stored in the browser's `localStorage` under the versioned key `api-learning-lab.progress.v1`. Course scores and review times stay local. Experiment requests stay in the tab or go to the local Node lab, depending on the mode. Queries, replies and demo headers are excluded from saved progress.
 - **The code explorer has no file-reading endpoint.** A manifest lists the teaching files by exact path; a build step embeds only those. `.env` files, logs and Git metadata cannot be listed.
 
 ---

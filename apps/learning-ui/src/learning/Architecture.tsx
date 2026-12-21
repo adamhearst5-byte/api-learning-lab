@@ -1,3 +1,4 @@
+import { LabLink, inBrowser } from '../links';
 import { Terms } from './Terms';
 import { useState } from 'react';
 import {
@@ -282,28 +283,30 @@ export function Architecture() {
               <Terms text={current.body} />
             </p>
             <code>{current.example}</code>
-            <a href={sourceRoot + current.source} target="_blank" rel="noreferrer">
+            <LabLink href={sourceRoot + current.source} target="_blank" rel="noreferrer">
               <CodeXml />
               View source · {current.source.split('/').pop()}
               <ExternalLink />
-            </a>
+            </LabLink>
           </div>
         </div>
       </div>
       <div className="arc-try">
         <Network />
         <div>
-          <strong>Compare with a real local request</strong>
+          <strong>Compare with a request</strong>
           <small>
             This diagram illustrates possible routes.{' '}
             {denied
               ? 'The assignment check happens before either route.'
-              : gateway
-                ? 'Start the lab with npm run dev -- --gateway to use the proxy.'
-                : 'Start the lab with npm run dev for direct calls. Stages 14 and 16 are skipped.'}
+              : inBrowser
+                ? 'The browser uses direct calls. Explore the gateway in the operations lab.'
+                : gateway
+                  ? 'Start the lab with npm run dev -- --gateway to use the proxy.'
+                  : 'Start the lab with npm run dev for direct calls. Stages 14 and 16 are skipped.'}
           </small>
         </div>
-        <a
+        <LabLink
           href={
             denied
               ? '/learn/lesson/permissions'
@@ -318,7 +321,7 @@ export function Architecture() {
               ? 'Open playground'
               : 'Trace a request'}
           <ArrowRight />
-        </a>
+        </LabLink>
       </div>
     </section>
   );
